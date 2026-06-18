@@ -1,0 +1,47 @@
+---
+description: Use useMemo, useCallback, and memo when they prevent real re-render or recomputation cost
+globs: **/*.tsx
+alwaysApply: false
+---
+
+# React Memoization
+
+When writing or editing React components, actively consider `useMemo`, `useCallback`, and `memo` — do not leave obvious optimization gaps.
+
+## When to use
+
+- **`useMemo`** — expensive derived values (filtering/sorting large lists, geometry math, heavy object/array transforms) or values passed to memoized children / effect dependency arrays where referential stability matters.
+- **`useCallback`** — handlers passed to `memo` children, custom hooks that list the function in deps, or callbacks stored in context consumed by many subscribers.
+- **`memo`** — leaf/presentational components that re-render often with the same props, especially in lists, panels, or the 3D scene tree.
+
+## When to skip
+
+- Trivial computations or one-line handlers with no downstream stability requirement.
+- Components that always receive new props anyway.
+- Premature wrapping of every child — add memoization only where it solves a measured or clearly likely perf issue.
+
+## Checklist before finishing a component
+
+1. Does this component render many children or sit on a hot path (viewport, tree, toolbar)?
+2. Are stable references needed for child `memo` or hook deps?
+3. Is any derived value recomputed on every render without need?
+
+If yes to any, apply the appropriate hook or `memo`. If unsure on a hot path, prefer adding it.
+
+```tsx
+// Expensive derived data
+const visibleItems = useMemo(
+  () => items.filter((i) => i.visible),
+  [items],
+);
+
+// Stable handler for memoized child
+const handleSelect = useCallback((id: string) => {
+  selectObject(id);
+}, [selectObject]);
+
+// Leaf component in a list
+export const TreeNode = memo(function TreeNode({ node, onSelect }: Props) {
+  // ...
+});
+```
