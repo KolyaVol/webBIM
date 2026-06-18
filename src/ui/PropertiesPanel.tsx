@@ -1,0 +1,162 @@
+import { useMemo } from 'react'
+import type { BimObject, Vec2 } from '@/types/bim'
+import { useProjectStore } from '@/state/projectStore'
+
+function Vec2Input({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: Vec2
+  onChange: (v: Vec2) => void
+}) {
+  return (
+    <div className="grid grid-cols-3 items-center gap-2">
+      <span className="text-xs text-slate-400">{label}</span>
+      <input
+        type="number"
+        step="0.1"
+        className="rounded bg-slate-800 px-2 py-1 text-xs"
+        value={value.x}
+        onChange={(e) => onChange({ ...value, x: Number(e.target.value) })}
+      />
+      <input
+        type="number"
+        step="0.1"
+        className="rounded bg-slate-800 px-2 py-1 text-xs"
+        value={value.z}
+        onChange={(e) => onChange({ ...value, z: Number(e.target.value) })}
+      />
+    </div>
+  )
+}
+
+function NumberInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="grid grid-cols-2 items-center gap-2">
+      <span className="text-xs text-slate-400">{label}</span>
+      <input
+        type="number"
+        step="0.1"
+        className="rounded bg-slate-800 px-2 py-1 text-xs"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  )
+}
+
+function ObjectProperties({ object }: { object: BimObject }) {
+  const updateObject = useProjectStore((s) => s.updateObject)
+
+  const patch = (p: Partial<BimObject>) => updateObject(object.id, p)
+
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 items-center gap-2">
+        <span className="text-xs text-slate-400">Name</span>
+        <input
+          type="text"
+          className="rounded bg-slate-800 px-2 py-1 text-xs"
+          value={object.name}
+          onChange={(e) => patch({ name: e.target.value })}
+        />
+      </div>
+      <div className="text-xs text-slate-500">{object.category}</div>
+
+      {object.category === 'Wall' && (
+        <>
+          <Vec2Input
+            label="Start"
+            value={object.params.start}
+            onChange={(start) => patch({ params: { ...object.params, start } })}
+          />
+          <Vec2Input
+            label="End"
+            value={object.params.end}
+            onChange={(end) => patch({ params: { ...object.params, end } })}
+          />
+          <NumberInput
+            label="Height"
+            value={object.params.height}
+            onChange={(height) => patch({ params: { ...object.params, height } })}
+          />
+          <NumberInput
+            label="Thickness"
+            value={object.params.thickness}
+            onChange={(thickness) => patch({ params: { ...object.params, thickness } })}
+          />
+        </>
+      )}
+
+      {object.category === 'Floor' && (
+        <NumberInput
+          label="Thickness"
+          value={object.params.thickness}
+          onChange={(thickness) => patch({ params: { ...object.params, thickness } })}
+        />
+      )}
+
+      {(object.category === 'Window' || object.category === 'Door') && (
+        <>
+          <NumberInput
+            label="Width"
+            value={object.params.width}
+            onChange={(width) => patch({ params: { ...object.params, width } })}
+          />
+          <NumberInput
+            label="Height"
+            value={object.params.height}
+            onChange={(height) => patch({ params: { ...object.params, height } })}
+          />
+          <NumberInput
+            label="Sill Height"
+            value={object.params.sillHeight}
+            onChange={(sillHeight) => patch({ params: { ...object.params, sillHeight } })}
+          />
+          <NumberInput
+            label="Offset"
+            value={object.params.offset}
+            onChange={(offset) => patch({ params: { ...object.params, offset } })}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+export function PropertiesPanel() {
+  const selectedIds = useProjectStore((s) => s.selectedIds)
+  const objects = useProjectStore((s) => s.project.objects)
+
+  const selected = useMemo(
+    () => selectedIds.map((id) => objects[id]).filter(Boolean),
+    [selectedIds, objects],
+  )
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden border-t border-slate-700">
+      <div className="border-b border-slate-700 px-3 py-2 text-xs font-medium text-slate-400">
+        Properties
+      </div>
+      <div className="overflow-y-auto p-3">
+        {selected.length === 0 && (
+          <p className="text-xs text-slate-500">Select an object to edit properties.</p>
+        )}
+        {selected.length === 1 && <ObjectProperties object={selected[0]} />}
+        {selected.length > 1 && (
+          <p className="text-xs text-slate-500">{selected.length} objects selected.</p>
+        )}
+      </div>
+    </div>
+  )
+}

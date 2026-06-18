@@ -1,0 +1,138 @@
+import { nanoid } from 'nanoid'
+import type {
+  DoorObject,
+  FloorObject,
+  OpeningParams,
+  Vec2,
+  WallObject,
+  WindowObject,
+} from '@/types/bim'
+import { createDefaultMaterials } from '@/core/materials/defaultCatalog'
+import type { Project } from '@/types/project'
+
+let nameCounter: Record<string, number> = {}
+
+function nextName(category: string): string {
+  nameCounter[category] = (nameCounter[category] ?? 0) + 1
+  return `${category} ${nameCounter[category]}`
+}
+
+export function resetNameCounters(): void {
+  nameCounter = {}
+}
+
+function defaultOpeningParams(): OpeningParams {
+  return { width: 1.2, height: 2.1, sillHeight: 0, offset: 0 }
+}
+
+export function createWall(
+  levelId: string,
+  start: Vec2,
+  end: Vec2,
+  materialId?: string,
+): WallObject {
+  return {
+    id: nanoid(),
+    type: 'Wall',
+    name: nextName('Wall'),
+    category: 'Wall',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    params: {
+      start,
+      end,
+      height: 3,
+      thickness: 0.2,
+      structural: true,
+    },
+  }
+}
+
+export function createFloor(
+  levelId: string,
+  outline: Vec2[],
+  materialId?: string,
+): FloorObject {
+  return {
+    id: nanoid(),
+    type: 'Floor',
+    name: nextName('Floor'),
+    category: 'Floor',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    params: {
+      outline,
+      thickness: 0.25,
+    },
+  }
+}
+
+export function createWindow(
+  levelId: string,
+  hostId: string,
+  params: Partial<OpeningParams>,
+  materialId?: string,
+): WindowObject {
+  return {
+    id: nanoid(),
+    type: 'Window',
+    name: nextName('Window'),
+    category: 'Window',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [{ type: 'hosted', targetId: hostId }],
+    hostId,
+    params: {
+      ...defaultOpeningParams(),
+      sillHeight: 0.9,
+      height: 1.2,
+      ...params,
+    },
+  }
+}
+
+export function createDoor(
+  levelId: string,
+  hostId: string,
+  params: Partial<OpeningParams>,
+  materialId?: string,
+): DoorObject {
+  return {
+    id: nanoid(),
+    type: 'Door',
+    name: nextName('Door'),
+    category: 'Door',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [{ type: 'hosted', targetId: hostId }],
+    hostId,
+    params: {
+      ...defaultOpeningParams(),
+      sillHeight: 0,
+      height: 2.1,
+      width: 0.9,
+      ...params,
+    },
+  }
+}
+
+export function createEmptyProject(name = 'Untitled Project'): Project {
+  const levelId = nanoid()
+  const materials = createDefaultMaterials()
+  resetNameCounters()
+  return {
+    schemaVersion: 1,
+    id: nanoid(),
+    name,
+    levels: [{ id: levelId, name: 'Level 1', elevation: 0 }],
+    objects: {},
+    materials,
+    settings: { gridSize: 0.5, snapToGrid: true },
+  }
+}

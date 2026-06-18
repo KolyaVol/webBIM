@@ -1,0 +1,16 @@
+---
+description: Read plan.md at the start of every new agent session
+alwaysApply: true
+---
+
+# Read plan.md First
+
+When starting a new agent session on this project, read `plan.md` before doing any other work.
+
+`plan.md` is the master specification for the Browser BIM Platform. It defines vision, architecture, technology stack, data models, and implementation priorities.
+
+After reading it:
+
+- Align your approach with the documented architecture and conventions
+- Follow the phased implementation order when planning work
+- Do not contradict established decisions in the plan unless the user explicitly asks to change them
