@@ -3,6 +3,7 @@ import type {
   BimObject,
   EulerRotation,
   FloorObject,
+  ObjectTransform,
   TransformAnchor,
   Vec2,
   Vec3,
@@ -143,6 +144,69 @@ export function transformPoint3D(point: Vec3, anchor: Vec3, rotation: EulerRotat
     rotation,
   )
   return { x: result.x, y: result.y, z: result.z }
+}
+
+function translationMatrix(x: number, y: number, z: number): THREE.Matrix4 {
+  return new THREE.Matrix4().makeTranslation(x, y, z)
+}
+
+function buildAxisRotationMatrix(rotation: EulerRotation): THREE.Matrix4 {
+  const rx = degreesToRadians(rotation.x)
+  const ry = degreesToRadians(rotation.y)
+  const rz = degreesToRadians(rotation.z)
+  const outer = new THREE.Matrix4().makeRotationZ(ry)
+  const mid = new THREE.Matrix4().makeRotationX(rx)
+  const inner = new THREE.Matrix4().makeRotationY(rz)
+  return outer.multiply(mid).multiply(inner)
+}
+
+function buildObjectTransformMatrix(
+  position: Vec2,
+  rotation: EulerRotation,
+  localRotation: EulerRotation,
+  anchor: Vec3,
+): THREE.Matrix4 {
+  const matrix = translationMatrix(position.x, 0, position.z)
+  matrix.multiply(buildAxisRotationMatrix(rotation))
+  matrix.multiply(translationMatrix(anchor.x, anchor.y, anchor.z))
+  matrix.multiply(buildAxisRotationMatrix(localRotation))
+  matrix.multiply(translationMatrix(-anchor.x, -anchor.y, -anchor.z))
+  return matrix
+}
+
+export function withPreservedAnchorChange(
+  obj: BimObject,
+  newAnchor: TransformAnchor,
+): ObjectTransform {
+  const transform = obj.transform
+  if (anchorKey(transform.anchor) === anchorKey(newAnchor)) return transform
+
+  const oldAnchor = resolveAnchorPoint3D(obj)
+  const newAnchorPoint = resolveAnchorPoint3D({
+    ...obj,
+    transform: { ...transform, anchor: newAnchor },
+  })
+
+  const oldMatrix = buildObjectTransformMatrix(
+    transform.position,
+    transform.rotation,
+    transform.localRotation,
+    oldAnchor,
+  )
+
+  const rest = buildAxisRotationMatrix(transform.rotation)
+    .multiply(translationMatrix(newAnchorPoint.x, newAnchorPoint.y, newAnchorPoint.z))
+    .multiply(buildAxisRotationMatrix(transform.localRotation))
+    .multiply(translationMatrix(-newAnchorPoint.x, -newAnchorPoint.y, -newAnchorPoint.z))
+
+  const newPositionMatrix = oldMatrix.clone().multiply(rest.clone().invert())
+  const positionVec = new THREE.Vector3().setFromMatrixPosition(newPositionMatrix)
+
+  return {
+    ...transform,
+    position: { x: positionVec.x, z: positionVec.z },
+    anchor: newAnchor,
+  }
 }
 
 export function localPointToWorld(obj: BimObject, point: Vec3): Vec3 {

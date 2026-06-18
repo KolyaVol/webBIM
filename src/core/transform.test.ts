@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createFloor, createWall } from '@/core/objectFactory'
 import { canonicalizeWallFromWorld } from '@/core/geometryCanonicalize'
 import {
+  anchorKey,
   getEffectiveRotation,
   getObjectPivotXZ,
   getSelectionPivotXZ,
@@ -10,6 +11,7 @@ import {
   migrateWallToGlobalFrame,
   resolveAnchorPoint3D,
   transformPoint3D,
+  withPreservedAnchorChange,
 } from '@/core/transform'
 
 describe('canonicalizeWallFromWorld', () => {
@@ -125,6 +127,32 @@ describe('getSelectionPivotXZ', () => {
     const floorPivot = getObjectPivotXZ(floor)!
     expect(pivot.x).toBeCloseTo((wallPivot.x + floorPivot.x) / 2)
     expect(pivot.z).toBeCloseTo((wallPivot.z + floorPivot.z) / 2)
+  })
+})
+
+describe('withPreservedAnchorChange', () => {
+  it('keeps world geometry when anchor changes with local rotation', () => {
+    const wall = createWall('l1', { x: 0, z: 0 }, { x: 4, z: 0 })
+    wall.transform.localRotation = { x: 0, y: 0, z: 30 }
+    const before = getTransformedWallEndpointsXZ(wall)
+
+    const next = withPreservedAnchorChange(wall, { kind: 'corner', index: 0 })
+    const moved = { ...wall, transform: next }
+    const after = getTransformedWallEndpointsXZ(moved)
+
+    expect(after.start.x).toBeCloseTo(before.start.x)
+    expect(after.start.z).toBeCloseTo(before.start.z)
+    expect(after.end.x).toBeCloseTo(before.end.x)
+    expect(after.end.z).toBeCloseTo(before.end.z)
+    expect(anchorKey(next.anchor)).toBe('corner:0')
+  })
+
+  it('does not move position when local rotation is zero', () => {
+    const wall = createWall('l1', { x: 2, z: 3 }, { x: 6, z: 3 })
+    const positionBefore = { ...wall.transform.position }
+    const next = withPreservedAnchorChange(wall, { kind: 'corner', index: 2 })
+    expect(next.position.x).toBeCloseTo(positionBefore.x)
+    expect(next.position.z).toBeCloseTo(positionBefore.z)
   })
 })
 

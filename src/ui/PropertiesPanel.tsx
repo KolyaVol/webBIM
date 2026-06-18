@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { BimObject, EulerRotation, ObjectTransform, TransformAnchor, Vec2 } from '@/types/bim'
-import { anchorKey, canRotateObject, getAnchorOptions, getEffectiveRotation, withGlobalRotation } from '@/core/transform'
+import { anchorKey, canRotateObject, getAnchorOptions, getEffectiveRotation, withGlobalRotation, withPreservedAnchorChange } from '@/core/transform'
 import { useProjectStore } from '@/state/projectStore'
 
 function Vec2Input({
@@ -147,7 +147,7 @@ function TransformProperties({
       <AnchorSelector
         object={object}
         anchor={transform.anchor}
-        onChange={(anchor) => onTransformChange({ ...transform, anchor })}
+        onChange={(anchor) => onTransformChange(withPreservedAnchorChange(object, anchor))}
       />
     </div>
   )
