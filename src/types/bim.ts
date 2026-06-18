@@ -58,6 +58,7 @@ export type BimObjectBase = {
   metadata: Record<string, unknown>
   relationships: Relationship[]
   transform: ObjectTransform
+  locked: boolean
 }
 
 export type WallParams = {

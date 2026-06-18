@@ -6,8 +6,21 @@ export function ProjectTreePanel() {
   const selectedIds = useProjectStore((s) => s.selectedIds)
   const select = useProjectStore((s) => s.select)
   const setActiveLevel = useProjectStore((s) => s.setActiveLevel)
+  const toggleObjectLock = useProjectStore((s) => s.toggleObjectLock)
 
   const objects = Object.values(project.objects).filter((o) => o.levelId === activeLevelId)
+
+  const handleObjectClick = (id: string, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      if (selectedIds.includes(id)) {
+        select(selectedIds.filter((sid) => sid !== id))
+      } else {
+        select([id], true)
+      }
+      return
+    }
+    select([id])
+  }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -29,17 +42,30 @@ export function ProjectTreePanel() {
             {level.id === activeLevelId && (
               <ul className="ml-2 mt-1 space-y-0.5">
                 {objects.map((obj) => (
-                  <li key={obj.id}>
+                  <li key={obj.id} className="flex items-center gap-1">
                     <button
                       type="button"
-                      className={`w-full rounded px-2 py-0.5 text-left text-xs ${
+                      className={`min-w-0 flex-1 rounded px-2 py-0.5 text-left text-xs ${
                         selectedIds.includes(obj.id)
                           ? 'bg-blue-900/50 text-blue-200'
                           : 'text-slate-400 hover:bg-slate-800'
                       }`}
-                      onClick={() => select([obj.id])}
+                      onClick={(e) => handleObjectClick(obj.id, e)}
                     >
+                      {obj.locked && <span className="mr-1 text-amber-400">🔒</span>}
                       {obj.name}
+                    </button>
+                    <button
+                      type="button"
+                      className={`shrink-0 rounded px-1 text-[10px] ${
+                        obj.locked
+                          ? 'text-amber-400 hover:bg-slate-800'
+                          : 'text-slate-600 hover:bg-slate-800 hover:text-slate-400'
+                      }`}
+                      title={obj.locked ? 'Unlock' : 'Lock'}
+                      onClick={() => toggleObjectLock(obj.id)}
+                    >
+                      {obj.locked ? '🔒' : '○'}
                     </button>
                   </li>
                 ))}

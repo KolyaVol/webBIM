@@ -22,7 +22,12 @@ describe('createEmptyProject', () => {
     expect(Object.keys(project.families).length).toBeGreaterThanOrEqual(2)
     expect(project.catalogs.length).toBeGreaterThanOrEqual(4)
     expect(project.objects).toEqual({})
-    expect(project.settings).toEqual({ gridSize: 0.5, snapToGrid: true })
+    expect(project.settings).toEqual({
+      gridSize: 0.5,
+      snapToGrid: true,
+      snapToAngle: false,
+      angleSnapIncrement: 15,
+    })
   })
 })
 

@@ -189,20 +189,37 @@ function FamilyOverrides({
 
 function ObjectProperties({ object }: { object: BimObject }) {
   const updateObject = useProjectStore((s) => s.updateObject)
+  const toggleObjectLock = useProjectStore((s) => s.toggleObjectLock)
 
   const patch = (p: Partial<BimObject>) => updateObject(object.id, p)
+  const disabled = object.locked
 
   return (
     <div className="space-y-2">
+      {disabled && (
+        <p className="rounded bg-amber-900/40 px-2 py-1 text-xs text-amber-200">
+          Locked — unlock to edit properties.
+        </p>
+      )}
+      <label className="flex cursor-pointer items-center justify-between gap-2">
+        <span className="text-xs text-slate-300">Locked</span>
+        <input
+          type="checkbox"
+          checked={object.locked}
+          onChange={() => toggleObjectLock(object.id)}
+        />
+      </label>
       <div className="grid grid-cols-2 items-center gap-2">
         <span className="text-xs text-slate-400">Name</span>
         <input
           type="text"
-          className="rounded bg-slate-800 px-2 py-1 text-xs"
+          className="rounded bg-slate-800 px-2 py-1 text-xs disabled:opacity-50"
           value={object.name}
+          disabled={disabled}
           onChange={(e) => patch({ name: e.target.value })}
         />
       </div>
+      <fieldset disabled={disabled} className="m-0 space-y-2 border-0 p-0">
       <div className="text-xs text-slate-500">{object.category}</div>
 
       {canRotateObject(object) && (
@@ -379,6 +396,7 @@ function ObjectProperties({ object }: { object: BimObject }) {
           />
         </>
       )}
+      </fieldset>
     </div>
   )
 }

@@ -14,6 +14,8 @@ export type Level = {
 export type ProjectSettings = {
   gridSize: number
   snapToGrid: boolean
+  snapToAngle: boolean
+  angleSnapIncrement: number
 }
 
 export type Project = {

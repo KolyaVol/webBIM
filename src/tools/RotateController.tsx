@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { EulerRotation } from '@/types/bim'
+import { isObjectLocked } from '@/core/objectLock'
 import { useProjectStore } from '@/state/projectStore'
+import { snapAngleIfEnabled } from '@/tools/snapAngle'
 import {
   angleFromPivot,
   canRotateObject,
@@ -33,6 +35,7 @@ export function RotateController() {
   const project = useProjectStore((s) => s.project)
   const updateObject = useProjectStore((s) => s.updateObject)
   const recordHistory = useProjectStore((s) => s.recordHistory)
+  const settings = project.settings
 
   const dragging = useRef(false)
   const startAngle = useRef(0)
@@ -40,20 +43,21 @@ export function RotateController() {
   const pivot = useRef({ x: 0, z: 0 })
 
   const applyRotation = useCallback(
-    (deltaDeg: number) => {
+    (deltaDeg: number, altKey: boolean) => {
+      const snappedDelta = snapAngleIfEnabled(deltaDeg, settings, altKey)
       for (const id of selectedIds) {
         const obj = project.objects[id]
-        if (!obj || !canRotateObject(obj)) continue
+        if (!obj || !canRotateObject(obj) || isObjectLocked(obj)) continue
         const base = startRotations.current[id] ?? obj.transform.localRotation
         updateObject(id, {
           transform: {
             ...obj.transform,
-            localRotation: { ...base, z: base.z + deltaDeg },
+            localRotation: { ...base, z: base.z + snappedDelta },
           },
         })
       }
     },
-    [selectedIds, project.objects, updateObject],
+    [selectedIds, project.objects, updateObject, settings],
   )
 
   const handlePointerDown = useCallback(
@@ -62,7 +66,7 @@ export function RotateController() {
 
       const rotatable = selectedIds
         .map((id) => project.objects[id])
-        .filter((obj) => obj && canRotateObject(obj))
+        .filter((obj) => obj && canRotateObject(obj) && !isObjectLocked(obj))
       if (rotatable.length === 0) return
 
       const hit = groundHit(gl, camera, e.clientX, e.clientY)
@@ -91,7 +95,7 @@ export function RotateController() {
 
       const currentAngle = angleFromPivot(pivot.current, { x: hit.x, z: hit.z })
       const deltaDeg = ((currentAngle - startAngle.current) * 180) / Math.PI
-      applyRotation(deltaDeg)
+      applyRotation(deltaDeg, e.altKey)
     },
     [gl, camera, applyRotation],
   )

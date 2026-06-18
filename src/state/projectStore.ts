@@ -3,10 +3,11 @@ import type { BimObject, PlacementFixture, ToolType, Vec2, Vec3 } from '@/types/
 import type { Material } from '@/types/material'
 import type { ObjectFamily } from '@/types/family'
 import type { Catalog } from '@/types/catalog'
-import type { Project } from '@/types/project'
+import type { Project, ProjectSettings } from '@/types/project'
 import { cloneObjectsForPaste } from '@/core/clipboard'
 import { createCustomMaterial } from '@/core/materials/defaultCatalog'
 import { createEmptyProject } from '@/core/objectFactory'
+import { isObjectLocked } from '@/core/objectLock'
 
 type EditorSnapshot = {
   project: Project
@@ -41,6 +42,13 @@ type ToolDraftSnap = {
   projected: Vec2
 }
 
+type MarqueeRect = {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
 type ProjectState = {
   project: Project
   activeLevelId: string
@@ -58,6 +66,7 @@ type ProjectState = {
   historyPast: EditorSnapshot[]
   historyFuture: EditorSnapshot[]
   clipboard: BimObject[]
+  marqueeRect: MarqueeRect | null
   newProject: (name?: string) => void
   loadProject: (project: Project) => void
   setActiveLevel: (levelId: string) => void
@@ -91,6 +100,10 @@ type ProjectState = {
   updateMaterial: (id: string, patch: Partial<Material>) => void
   setAutosaveStatus: (status: 'idle' | 'saving' | 'saved') => void
   recordHistory: () => void
+  updateProjectSettings: (patch: Partial<ProjectSettings>) => void
+  toggleObjectLock: (id: string) => void
+  setObjectsLocked: (ids: string[], locked: boolean) => void
+  setMarqueeRect: (rect: MarqueeRect | null) => void
 }
 
 const initialProject = createEmptyProject()
@@ -112,6 +125,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   historyPast: [],
   historyFuture: [],
   clipboard: [],
+  marqueeRect: null,
 
   recordHistory: () => {
     set((state) => ({
@@ -318,6 +332,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set((state) => {
       const existing = state.project.objects[id]
       if (!existing) return state
+      if (isObjectLocked(existing)) {
+        const keys = Object.keys(patch)
+        if (keys.length !== 1 || keys[0] !== 'locked') return state
+      }
       return {
         project: {
           ...state.project,
@@ -331,6 +349,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   removeObject: (id) => {
+    const existing = get().project.objects[id]
+    if (!existing || isObjectLocked(existing)) return
+
     get().recordHistory()
     set((state) => {
       const removedIds = new Set([id])
@@ -344,12 +365,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteSelection: () => {
-    const { selectedIds } = get()
-    if (selectedIds.length === 0) return
+    const { selectedIds, project } = get()
+    const deletable = selectedIds.filter((id) => !isObjectLocked(project.objects[id]))
+    if (deletable.length === 0) return
 
     get().recordHistory()
     set((state) => {
-      const removedIds = new Set(state.selectedIds)
+      const removedIds = new Set(deletable)
       const objects = { ...state.project.objects }
       for (const id of removedIds) {
         delete objects[id]
@@ -359,7 +381,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           ...state.project,
           objects: cleanObjectsAfterRemoval(objects, removedIds),
         },
-        selectedIds: [],
+        selectedIds: state.selectedIds.filter((id) => !removedIds.has(id)),
       }
     })
   },
@@ -405,8 +427,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set((state) => {
       const objects = { ...state.project.objects }
       for (const id of objectIds) {
-        if (objects[id]) {
-          objects[id] = { ...objects[id], materialIds: [materialId] }
+        const obj = objects[id]
+        if (obj && !isObjectLocked(obj)) {
+          objects[id] = { ...obj, materialIds: [materialId] }
         }
       }
       return { project: { ...state.project, objects } }
@@ -441,4 +464,44 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   setAutosaveStatus: (status) => set({ autosaveStatus: status }),
+
+  updateProjectSettings: (patch) => {
+    get().recordHistory()
+    set((state) => ({
+      project: {
+        ...state.project,
+        settings: { ...state.project.settings, ...patch },
+      },
+    }))
+  },
+
+  toggleObjectLock: (id) => {
+    const obj = get().project.objects[id]
+    if (!obj) return
+    get().recordHistory()
+    set((state) => ({
+      project: {
+        ...state.project,
+        objects: {
+          ...state.project.objects,
+          [id]: { ...obj, locked: !obj.locked },
+        },
+      },
+    }))
+  },
+
+  setObjectsLocked: (ids, locked) => {
+    if (ids.length === 0) return
+    get().recordHistory()
+    set((state) => {
+      const objects = { ...state.project.objects }
+      for (const id of ids) {
+        const obj = objects[id]
+        if (obj) objects[id] = { ...obj, locked }
+      }
+      return { project: { ...state.project, objects } }
+    })
+  },
+
+  setMarqueeRect: (rect) => set({ marqueeRect: rect }),
 }))

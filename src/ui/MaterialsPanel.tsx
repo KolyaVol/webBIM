@@ -23,7 +23,8 @@ export function MaterialsPanel() {
             type="button"
             className="mb-1 flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-slate-800"
             onClick={() => {
-              if (selectedIds.length > 0) assignMaterial(selectedIds, mat.id)
+              const unlocked = selectedIds.filter((id) => !project.objects[id]?.locked)
+              if (unlocked.length > 0) assignMaterial(unlocked, mat.id)
             }}
             disabled={selectedIds.length === 0}
           >

@@ -60,6 +60,7 @@ export function createWall(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: createTransformFromPlacement(canonical.rotationZ, canonical.position),
     params: {
       start: canonical.start,
@@ -87,6 +88,7 @@ export function createFloor(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: createTransformFromPlacement(canonical.rotationZ, canonical.position),
     params: {
       outline: canonical.localOutline,
@@ -110,6 +112,7 @@ export function createRoof(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: { ...DEFAULT_OBJECT_TRANSFORM },
     params: {
       corners,
@@ -134,6 +137,7 @@ export function createFamilyInstance(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: createTransformFromPlacement(0, position),
     familyId,
     overrides: {},
@@ -155,6 +159,7 @@ export function createWindow(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [{ type: 'hosted', targetId: hostId }],
+    locked: false,
     transform: { ...DEFAULT_OBJECT_TRANSFORM },
     hostId,
     params: {
@@ -181,6 +186,7 @@ export function createDoor(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [{ type: 'hosted', targetId: hostId }],
+    locked: false,
     transform: { ...DEFAULT_OBJECT_TRANSFORM },
     hostId,
     params: {
@@ -230,6 +236,7 @@ export function createPipe(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: { ...DEFAULT_OBJECT_TRANSFORM },
     params: {
       start,
@@ -257,6 +264,7 @@ export function createCable(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: { ...DEFAULT_OBJECT_TRANSFORM },
     params: {
       start,
@@ -286,6 +294,7 @@ export function createPlumbingFixture(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: createTransformFromPlacement(0, position),
     params: {
       width: defaults.width,
@@ -316,6 +325,7 @@ export function createElectricalFixture(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    locked: false,
     transform: createTransformFromPlacement(0, position),
     params: {
       width: defaults.width,
@@ -343,6 +353,11 @@ export function createEmptyProject(name = 'Untitled Project'): Project {
     materials,
     families,
     catalogs,
-    settings: { gridSize: 0.5, snapToGrid: true },
+    settings: {
+      gridSize: 0.5,
+      snapToGrid: true,
+      snapToAngle: false,
+      angleSnapIncrement: 15,
+    },
   }
 }

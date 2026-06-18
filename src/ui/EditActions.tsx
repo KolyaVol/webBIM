@@ -29,6 +29,7 @@ function ActionButton({
 
 export function EditActions() {
   const selectedIds = useProjectStore((s) => s.selectedIds)
+  const objects = useProjectStore((s) => s.project.objects)
   const historyPast = useProjectStore((s) => s.historyPast)
   const historyFuture = useProjectStore((s) => s.historyFuture)
   const clipboard = useProjectStore((s) => s.clipboard)
@@ -44,6 +45,9 @@ export function EditActions() {
   const handleUndo = useCallback(() => undo(), [undo])
   const handleRedo = useCallback(() => redo(), [redo])
 
+  const allSelectedLocked =
+    selectedIds.length > 0 && selectedIds.every((id) => objects[id]?.locked)
+
   return (
     <div className="flex flex-col gap-1 border-b border-slate-700 p-2">
       <div className="px-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
@@ -52,7 +56,7 @@ export function EditActions() {
       <ActionButton
         label="Delete"
         shortcut="del"
-        disabled={selectedIds.length === 0}
+        disabled={selectedIds.length === 0 || allSelectedLocked}
         onClick={handleDelete}
       />
       <ActionButton

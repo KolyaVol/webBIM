@@ -5,7 +5,9 @@ import { SceneObjects } from './objects/SceneObjects'
 import { ToolDraftPreview } from './ToolDraftPreview'
 import { ToolController } from '@/tools/ToolController'
 import { RotateController } from '@/tools/RotateController'
+import { SelectionController } from '@/tools/SelectionController'
 import { CoordinateTerminal } from '@/ui/CoordinateTerminal'
+import { MarqueeOverlay } from '@/ui/MarqueeOverlay'
 import { useProjectStore } from '@/state/projectStore'
 
 export function Viewport() {
@@ -54,8 +56,10 @@ export function Viewport() {
         <ToolDraftPreview />
         <ToolController />
         <RotateController />
+        <SelectionController />
         <OrbitControls makeDefault maxPolarAngle={ortho ? 0 : Math.PI / 2.1} />
       </Canvas>
+      <MarqueeOverlay />
       <CoordinateTerminal />
     </div>
   )

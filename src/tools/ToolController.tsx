@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import type { Vec3, WallObject } from '@/types/bim'
+import type { Vec2, Vec3, WallObject } from '@/types/bim'
+import type { ProjectSettings } from '@/types/project'
 import { ROOF_CORNER_COUNT } from '@/core/roofCorners'
 import { useProjectStore } from '@/state/projectStore'
 import {
@@ -17,9 +18,29 @@ import {
 } from '@/core/objectFactory'
 import { getTransformedWallEndpointsXZ } from '@/core/transform'
 import { snapGroundPoint } from '@/tools/pointerHit'
+import { snapPoint } from '@/tools/snap'
+import { constrainPointToAngle, resolveAngleSnapIncrement } from '@/tools/snapAngle'
 import { findNearestWallSnap } from '@/tools/wallSnap'
 import { isDraftPreviewTool, shouldShowFamilyPreview } from '@/tools/toolDraftPreview'
 import { hasActiveToolDraft } from '@/tools/createTools'
+
+function resolveDraftPoint(
+  point: Vec2,
+  activeTool: string,
+  settings: ProjectSettings,
+  draftStart: Vec2 | null,
+  altKey: boolean,
+): Vec2 {
+  const increment = resolveAngleSnapIncrement(settings, altKey)
+  if (increment === null || !draftStart) return point
+  if (activeTool !== 'wall' && activeTool !== 'pipe' && activeTool !== 'cable') return point
+
+  let constrained = constrainPointToAngle(draftStart, point, increment)
+  if (settings.snapToGrid) {
+    constrained = snapPoint(constrained, settings.gridSize)
+  }
+  return constrained
+}
 
 export function ToolController() {
   const { gl, camera } = useThree()
@@ -74,10 +95,11 @@ export function ToolController() {
 
       if (activeTool === 'wall') {
         const wallStart = useProjectStore.getState().toolDraftPoints[0] ?? null
+        const resolved = resolveDraftPoint(point, activeTool, project.settings, wallStart, e.altKey)
         if (!wallStart) {
-          setToolDraftPoints([point])
+          setToolDraftPoints([resolved])
         } else {
-          addObject(createWall(activeLevelId, wallStart, point, defaultMaterialId))
+          addObject(createWall(activeLevelId, wallStart, resolved, defaultMaterialId))
           clearToolDraft()
         }
         return
@@ -88,15 +110,16 @@ export function ToolController() {
         const { draftPointZ } = useProjectStore.getState()
         const levelElevation =
           project.levels.find((l) => l.id === activeLevelId)?.elevation ?? 0
+        const resolved = resolveDraftPoint(point, activeTool, project.settings, start, e.altKey)
         if (!start) {
-          setToolDraftPoints([point])
+          setToolDraftPoints([resolved])
         } else {
           const creator = activeTool === 'pipe' ? createPipe : createCable
           addObject(
             creator(
               activeLevelId,
               start,
-              point,
+              resolved,
               defaultMaterialId,
               draftPointZ - levelElevation,
             ),
@@ -218,11 +241,14 @@ export function ToolController() {
         return
       }
 
+      const draftStart = useProjectStore.getState().toolDraftPoints[0] ?? null
+      const cursorPoint = resolveDraftPoint(point, activeTool, project.settings, draftStart, e.altKey)
+
       if (activeTool === 'window' || activeTool === 'door') {
         const walls = Object.values(project.objects).filter(
           (o): o is WallObject => o.category === 'Wall' && o.levelId === activeLevelId,
         )
-        const snap = findNearestWallSnap(point, walls, getTransformedWallEndpointsXZ)
+        const snap = findNearestWallSnap(cursorPoint, walls, getTransformedWallEndpointsXZ)
         if (snap) {
           setToolDraftCursor(snap.projected, {
             wallId: snap.wall.id,
@@ -230,14 +256,14 @@ export function ToolController() {
             projected: snap.projected,
           })
         } else {
-          setToolDraftCursor(point)
+          setToolDraftCursor(cursorPoint)
         }
         return
       }
 
-      setToolDraftCursor(point)
+      setToolDraftCursor(cursorPoint)
     },
-    [activeTool, activeLevelId, project.objects, placementFamilyId, placementFixture, getGroundPoint, setGroundCursor, setToolDraftCursor],
+    [activeTool, activeLevelId, project.objects, project.settings, placementFamilyId, placementFixture, getGroundPoint, setGroundCursor, setToolDraftCursor],
   )
 
   const handlePointerLeave = useCallback(() => {

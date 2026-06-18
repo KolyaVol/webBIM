@@ -169,6 +169,7 @@ function sanitizeCommonObjectFields(
   metadata: Record<string, unknown>
   relationships: { type: 'hosted' | 'adjacent'; targetId: string }[]
   transform: ObjectTransform
+  locked: boolean
 } | null {
   const levelId = toString(object.levelId)
   if (!levelId) return null
@@ -194,6 +195,7 @@ function sanitizeCommonObjectFields(
     metadata: isRecord(object.metadata) ? object.metadata : {},
     relationships,
     transform: sanitizeTransform(object),
+    locked: typeof object.locked === 'boolean' ? object.locked : false,
   }
 }
 
@@ -509,6 +511,14 @@ export function deserializeProject(json: string): Project {
         isRecord(data.settings) && typeof data.settings.snapToGrid === 'boolean'
           ? data.settings.snapToGrid
           : true,
+      snapToAngle:
+        isRecord(data.settings) && typeof data.settings.snapToAngle === 'boolean'
+          ? data.settings.snapToAngle
+          : false,
+      angleSnapIncrement: toNumber(
+        isRecord(data.settings) ? data.settings.angleSnapIncrement : undefined,
+        15,
+      ),
     },
   }
 }

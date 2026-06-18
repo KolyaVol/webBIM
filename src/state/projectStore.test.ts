@@ -135,4 +135,57 @@ describe('projectStore', () => {
     useProjectStore.getState().redo()
     expect(useProjectStore.getState().project.objects[wall.id]).toBeTruthy()
   })
+
+  it('updates project settings', () => {
+    useProjectStore.getState().updateProjectSettings({ gridSize: 0.1, snapToAngle: true })
+    const settings = useProjectStore.getState().project.settings
+    expect(settings.gridSize).toBe(0.1)
+    expect(settings.snapToAngle).toBe(true)
+  })
+
+  it('prevents deleting locked objects', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 3, z: 0 })
+    const floor = createFloor(levelId, [
+      { x: 0, z: 0 },
+      { x: 2, z: 0 },
+      { x: 2, z: 2 },
+    ])
+
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().addObject(floor)
+    useProjectStore.getState().setObjectsLocked([wall.id], true)
+    useProjectStore.getState().select([wall.id, floor.id])
+    useProjectStore.getState().deleteSelection()
+
+    const objects = useProjectStore.getState().project.objects
+    expect(objects[wall.id]).toBeTruthy()
+    expect(objects[floor.id]).toBeUndefined()
+    expect(useProjectStore.getState().selectedIds).toEqual([wall.id])
+  })
+
+  it('prevents updating locked objects except lock toggle', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 2, z: 0 })
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().setObjectsLocked([wall.id], true)
+
+    useProjectStore.getState().updateObject(wall.id, { name: 'Changed' })
+    expect(useProjectStore.getState().project.objects[wall.id].name).not.toBe('Changed')
+
+    useProjectStore.getState().updateObject(wall.id, { locked: false })
+    expect(useProjectStore.getState().project.objects[wall.id].locked).toBe(false)
+  })
+
+  it('toggles object lock', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 2, z: 0 })
+    useProjectStore.getState().addObject(wall)
+
+    useProjectStore.getState().toggleObjectLock(wall.id)
+    expect(useProjectStore.getState().project.objects[wall.id].locked).toBe(true)
+
+    useProjectStore.getState().toggleObjectLock(wall.id)
+    expect(useProjectStore.getState().project.objects[wall.id].locked).toBe(false)
+  })
 })

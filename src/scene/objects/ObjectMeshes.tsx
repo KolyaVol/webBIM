@@ -24,6 +24,20 @@ import { generateFixtureGeometry } from '@/core/geometry/fixtureGeometry'
 import { ObjectTransformGroup } from '@/scene/objects/ObjectTransformGroup'
 import { useProjectStore } from '@/state/projectStore'
 
+function resolveMeshStyle(
+  baseColor: string,
+  selected: boolean,
+  locked: boolean,
+): { color: string; emissive: string; emissiveIntensity: number; opacity?: number } {
+  if (selected) {
+    return { color: '#60a5fa', emissive: '#1e3a5f', emissiveIntensity: 0.3 }
+  }
+  if (locked) {
+    return { color: '#64748b', emissive: '#000000', emissiveIntensity: 0, opacity: 0.65 }
+  }
+  return { color: baseColor, emissive: '#000000', emissiveIntensity: 0 }
+}
+
 function resolveColor(materialIds: string[], materials: Record<string, Material>): string {
   const id = materialIds[0]
   if (id && materials[id]) return materials[id].color
@@ -65,6 +79,7 @@ export function WallMesh({ object, selected, elevation, onSelect }: MeshProps) {
   }, [wall, project.objects])
 
   const color = resolveColor(wall.materialIds, project.materials)
+  const style = resolveMeshStyle(color, selected, wall.locked)
 
   return (
     <ObjectTransformGroup object={wall} elevation={elevation}>
@@ -76,9 +91,11 @@ export function WallMesh({ object, selected, elevation, onSelect }: MeshProps) {
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : color}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </ObjectTransformGroup>
@@ -95,6 +112,7 @@ export function FloorMesh({ object, selected, elevation, onSelect }: MeshProps) 
   )
 
   const color = resolveColor(floor.materialIds, project.materials)
+  const style = resolveMeshStyle(color, selected, floor.locked)
 
   return (
     <ObjectTransformGroup object={floor} elevation={elevation}>
@@ -106,9 +124,11 @@ export function FloorMesh({ object, selected, elevation, onSelect }: MeshProps) 
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : color}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </ObjectTransformGroup>
@@ -125,6 +145,7 @@ export function RoofMesh({ object, selected, elevation, onSelect }: MeshProps) {
   )
 
   const color = resolveColor(roof.materialIds, project.materials)
+  const style = resolveMeshStyle(color, selected, roof.locked)
 
   return (
     <ObjectTransformGroup object={roof} elevation={elevation}>
@@ -136,10 +157,12 @@ export function RoofMesh({ object, selected, elevation, onSelect }: MeshProps) {
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : color}
+          color={style.color}
           side={THREE.DoubleSide}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </ObjectTransformGroup>
@@ -157,6 +180,7 @@ export function FamilyMesh({ object, selected, elevation, onSelect }: MeshProps)
   }, [family, instance.overrides])
 
   const color = resolveColor(instance.materialIds, project.materials)
+  const style = resolveMeshStyle(color, selected, instance.locked)
 
   if (!family) return null
 
@@ -170,9 +194,11 @@ export function FamilyMesh({ object, selected, elevation, onSelect }: MeshProps)
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : color}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </ObjectTransformGroup>
@@ -196,7 +222,8 @@ export function OpeningMesh({ object, selected, elevation, onSelect }: MeshProps
   }, [opening, host])
 
   const color = resolveColor(opening.materialIds, project.materials)
-  const opacity = resolveOpacity(opening.materialIds, project.materials)
+  const baseOpacity = resolveOpacity(opening.materialIds, project.materials)
+  const style = resolveMeshStyle(color, selected, opening.locked)
 
   if (!host) return null
 
@@ -210,11 +237,11 @@ export function OpeningMesh({ object, selected, elevation, onSelect }: MeshProps
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : color}
-          transparent={opacity < 1}
-          opacity={opacity}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          transparent={style.opacity !== undefined || baseOpacity < 1}
+          opacity={style.opacity ?? baseOpacity}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
         />
       </mesh>
     </ObjectTransformGroup>
@@ -233,6 +260,7 @@ export function NetworkMesh({ object, selected, elevation, onSelect }: MeshProps
   const defaultColor = network.category === 'Pipe' ? '#38bdf8' : '#fbbf24'
   const color = resolveColor(network.materialIds, project.materials)
   const resolvedColor = network.materialIds.length > 0 ? color : defaultColor
+  const style = resolveMeshStyle(resolvedColor, selected, network.locked)
 
   return (
     <group position={[0, elevation, 0]}>
@@ -244,9 +272,11 @@ export function NetworkMesh({ object, selected, elevation, onSelect }: MeshProps
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : resolvedColor}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </group>
@@ -266,6 +296,7 @@ export function FixtureMesh({ object, selected, elevation, onSelect }: MeshProps
   const color = resolveColor(fixture.materialIds, project.materials)
   const resolvedColor = fixture.materialIds.length > 0 ? color : defaultColor
   const fixtureElevation = elevation + fixture.params.elevation
+  const style = resolveMeshStyle(resolvedColor, selected, fixture.locked)
 
   return (
     <ObjectTransformGroup object={fixture} elevation={fixtureElevation}>
@@ -277,9 +308,11 @@ export function FixtureMesh({ object, selected, elevation, onSelect }: MeshProps
         }}
       >
         <meshStandardMaterial
-          color={selected ? '#60a5fa' : resolvedColor}
-          emissive={selected ? '#1e3a5f' : '#000000'}
-          emissiveIntensity={selected ? 0.3 : 0}
+          color={style.color}
+          emissive={style.emissive}
+          emissiveIntensity={style.emissiveIntensity}
+          transparent={style.opacity !== undefined}
+          opacity={style.opacity}
         />
       </mesh>
     </ObjectTransformGroup>
