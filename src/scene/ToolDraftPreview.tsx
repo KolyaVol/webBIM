@@ -13,6 +13,7 @@ import {
   getDraftGroundY,
   isDraftPreviewTool,
   shouldShowFamilyPreview,
+  shouldShowFixturePreview,
   toLinePoints3D,
 } from '@/tools/toolDraftPreview'
 
@@ -277,6 +278,7 @@ export function ToolDraftPreview() {
   const cursor = useProjectStore((s) => s.toolDraftCursor)
   const snap = useProjectStore((s) => s.toolDraftSnap)
   const placementFamilyId = useProjectStore((s) => s.placementFamilyId)
+  const placementFixture = useProjectStore((s) => s.placementFixture)
   const activeLevelId = useProjectStore((s) => s.activeLevelId)
   const project = useProjectStore((s) => s.project)
 
@@ -290,12 +292,13 @@ export function ToolDraftPreview() {
 
   if (!isDraftPreviewTool(activeTool)) return null
   if (activeTool === 'family' && !shouldShowFamilyPreview(activeTool, placementFamilyId)) return null
+  if (activeTool === 'fixture' && !shouldShowFixturePreview(activeTool, placementFixture)) return null
 
   const color = draftPreviewColor(activeTool)
   const cursor3d = cursor ? ([cursor.x, groundY, cursor.z] as [number, number, number]) : null
   const points3d = toLinePoints3D(points, groundY)
 
-  if (activeTool === 'wall') {
+  if (activeTool === 'wall' || activeTool === 'pipe' || activeTool === 'cable') {
     if (points.length === 0 && !cursor3d) return null
     return (
       <WallDraftPreview
@@ -350,6 +353,10 @@ export function ToolDraftPreview() {
   }
 
   if (activeTool === 'family' && cursor3d) {
+    return <CursorMarker cursor={cursor3d} groundY={groundY} color={color} />
+  }
+
+  if (activeTool === 'fixture' && cursor3d) {
     return <CursorMarker cursor={cursor3d} groundY={groundY} color={color} />
   }
 

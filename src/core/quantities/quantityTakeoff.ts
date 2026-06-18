@@ -4,6 +4,8 @@ import type { ObjectFamily } from '@/types/family'
 import { resolveParamValues } from '@/types/family'
 import { roofQuadArea } from '@/core/roofCorners'
 import { wallLength } from '@/core/geometry/utils'
+import { networkVolume } from '@/core/geometry/networkGeometry'
+import { fixtureVolume } from '@/core/geometry/fixtureGeometry'
 
 export type QuantityLine = {
   objectId: string
@@ -112,6 +114,16 @@ export function calculateQuantities(
       case 'Family': {
         const family = families[obj.familyId]
         if (family) volume = familyVolume(family, obj.overrides)
+        break
+      }
+      case 'Pipe':
+      case 'Cable': {
+        volume = networkVolume(obj.params)
+        break
+      }
+      case 'PlumbingFixture':
+      case 'ElectricalFixture': {
+        volume = fixtureVolume(obj.params)
         break
       }
     }

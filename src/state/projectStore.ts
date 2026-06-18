@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { BimObject, ToolType, Vec2, Vec3 } from '@/types/bim'
+import type { BimObject, PlacementFixture, ToolType, Vec2, Vec3 } from '@/types/bim'
 import type { Material } from '@/types/material'
 import type { ObjectFamily } from '@/types/family'
 import type { Catalog } from '@/types/catalog'
@@ -47,6 +47,7 @@ type ProjectState = {
   selectedIds: string[]
   activeTool: ToolType
   placementFamilyId: string | null
+  placementFixture: PlacementFixture | null
   toolDraftPoints: Vec2[]
   roofDraftCorners: Vec3[]
   draftPointZ: number
@@ -62,6 +63,7 @@ type ProjectState = {
   setActiveLevel: (levelId: string) => void
   setTool: (tool: ToolType) => void
   setPlacementFamily: (familyId: string | null) => void
+  setPlacementFixture: (fixture: PlacementFixture | null) => void
   setToolDraftPoints: (points: Vec2[]) => void
   setRoofDraftCorners: (corners: Vec3[]) => void
   setDraftPointZ: (z: number) => void
@@ -99,6 +101,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   selectedIds: [],
   activeTool: 'select',
   placementFamilyId: null,
+  placementFixture: null,
   toolDraftPoints: [],
   roofDraftCorners: [],
   draftPointZ: 0,
@@ -170,6 +173,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       selectedIds: [],
       activeTool: 'select',
       placementFamilyId: null,
+      placementFixture: null,
       toolDraftPoints: [],
       toolDraftCursor: null,
       toolDraftSnap: null,
@@ -185,6 +189,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       activeLevelId: project.levels[0]?.id ?? '',
       selectedIds: [],
       placementFamilyId: null,
+      placementFixture: null,
       toolDraftPoints: [],
       toolDraftCursor: null,
       toolDraftSnap: null,
@@ -201,6 +206,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       activeTool: tool,
       selectedIds: tool === 'select' || tool === 'rotate' ? get().selectedIds : [],
       placementFamilyId: tool === 'family' ? get().placementFamilyId : null,
+      placementFixture: tool === 'fixture' ? get().placementFixture : null,
       toolDraftPoints: [],
       roofDraftCorners: [],
       toolDraftCursor: null,
@@ -210,7 +216,20 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   setPlacementFamily: (familyId) =>
     set({
       placementFamilyId: familyId,
+      placementFixture: null,
       activeTool: familyId ? 'family' : 'select',
+      selectedIds: [],
+      toolDraftPoints: [],
+      roofDraftCorners: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
+    }),
+
+  setPlacementFixture: (fixture) =>
+    set({
+      placementFixture: fixture,
+      placementFamilyId: null,
+      activeTool: fixture ? 'fixture' : 'select',
       selectedIds: [],
       toolDraftPoints: [],
       roofDraftCorners: [],

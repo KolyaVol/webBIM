@@ -26,7 +26,9 @@ export function cloneObjectsForPaste(
       obj.category === 'Wall' ||
       obj.category === 'Floor' ||
       obj.category === 'Roof' ||
-      obj.category === 'Family'
+      obj.category === 'Family' ||
+      obj.category === 'PlumbingFixture' ||
+      obj.category === 'ElectricalFixture'
     ) {
       clones.push({
         ...obj,
@@ -40,18 +42,34 @@ export function cloneObjectsForPaste(
       continue
     }
 
-    const newHostId = idMap[obj.hostId] ?? obj.hostId
-    if (!idMap[obj.hostId] && !existingObjectIds.has(obj.hostId)) {
+    if (obj.category === 'Pipe' || obj.category === 'Cable') {
+      clones.push({
+        ...obj,
+        id: newId,
+        levelId: activeLevelId,
+        params: {
+          ...obj.params,
+          start: offsetVec2(obj.params.start, PASTE_OFFSET, 0),
+          end: offsetVec2(obj.params.end, PASTE_OFFSET, 0),
+        },
+      })
       continue
     }
 
-    clones.push({
-      ...obj,
-      id: newId,
-      levelId: activeLevelId,
-      hostId: newHostId,
-      relationships: [{ type: 'hosted', targetId: newHostId }],
-    })
+    if (obj.category === 'Window' || obj.category === 'Door') {
+      const newHostId = idMap[obj.hostId] ?? obj.hostId
+      if (!idMap[obj.hostId] && !existingObjectIds.has(obj.hostId)) {
+        continue
+      }
+
+      clones.push({
+        ...obj,
+        id: newId,
+        levelId: activeLevelId,
+        hostId: newHostId,
+        relationships: [{ type: 'hosted', targetId: newHostId }],
+      })
+    }
   }
 
   return clones

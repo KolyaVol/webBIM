@@ -5,11 +5,28 @@ import { getRoofBaseHeight } from '@/tools/roofHeight'
 const DEFAULT_WALL_HEIGHT = 3
 
 export function isDraftPreviewTool(tool: ToolType): boolean {
-  return tool === 'wall' || tool === 'floor' || tool === 'roof' || tool === 'window' || tool === 'door' || tool === 'family'
+  return (
+    tool === 'wall' ||
+    tool === 'floor' ||
+    tool === 'roof' ||
+    tool === 'window' ||
+    tool === 'door' ||
+    tool === 'family' ||
+    tool === 'pipe' ||
+    tool === 'cable' ||
+    tool === 'fixture'
+  )
 }
 
 export function shouldShowFamilyPreview(tool: ToolType, placementFamilyId: string | null): boolean {
   return tool === 'family' && placementFamilyId !== null
+}
+
+export function shouldShowFixturePreview(
+  tool: ToolType,
+  placementFixture: { domain: string; subtype: string } | null,
+): boolean {
+  return tool === 'fixture' && placementFixture !== null
 }
 
 export function draftPreviewColor(tool: ToolType): string {
@@ -26,6 +43,12 @@ export function draftPreviewColor(tool: ToolType): string {
       return '#fb923c'
     case 'family':
       return '#c084fc'
+    case 'pipe':
+      return '#38bdf8'
+    case 'cable':
+      return '#fbbf24'
+    case 'fixture':
+      return '#22d3ee'
     default:
       return '#94a3b8'
   }

@@ -1,8 +1,12 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import {
+  createCable,
   createDoor,
+  createElectricalFixture,
   createEmptyProject,
   createFloor,
+  createPipe,
+  createPlumbingFixture,
   createWall,
   createWindow,
   resetNameCounters,
@@ -16,7 +20,7 @@ describe('createEmptyProject', () => {
     expect(project.levels[0].name).toBe('Level 1')
     expect(Object.keys(project.materials).length).toBeGreaterThanOrEqual(6)
     expect(Object.keys(project.families).length).toBeGreaterThanOrEqual(2)
-    expect(project.catalogs.length).toBeGreaterThanOrEqual(2)
+    expect(project.catalogs.length).toBeGreaterThanOrEqual(4)
     expect(project.objects).toEqual({})
     expect(project.settings).toEqual({ gridSize: 0.5, snapToGrid: true })
   })
@@ -83,5 +87,33 @@ describe('object factories', () => {
     const wall2 = createWall('level-1', { x: 1, z: 0 }, { x: 2, z: 0 })
     expect(wall1.name).toBe('Wall 1')
     expect(wall2.name).toBe('Wall 2')
+  })
+
+  it('creates pipe with defaults', () => {
+    const pipe = createPipe('level-1', { x: 0, z: 0 }, { x: 3, z: 0 }, undefined, 2)
+    expect(pipe.category).toBe('Pipe')
+    expect(pipe.params.diameter).toBe(0.05)
+    expect(pipe.params.elevation).toBe(2)
+    expect(pipe.params.group).toBe('')
+  })
+
+  it('creates cable with defaults', () => {
+    const cable = createCable('level-1', { x: 0, z: 0 }, { x: 4, z: 0 })
+    expect(cable.category).toBe('Cable')
+    expect(cable.params.diameter).toBe(0.02)
+  })
+
+  it('creates plumbing fixture with subtype defaults', () => {
+    const valve = createPlumbingFixture('level-1', 'valve', { x: 1, z: 1 })
+    expect(valve.category).toBe('PlumbingFixture')
+    expect(valve.subtype).toBe('valve')
+    expect(valve.params.load).toBe(0)
+  })
+
+  it('creates electrical fixture with load default for light', () => {
+    const light = createElectricalFixture('level-1', 'light', { x: 2, z: 2 })
+    expect(light.category).toBe('ElectricalFixture')
+    expect(light.subtype).toBe('light')
+    expect(light.params.load).toBe(60)
   })
 })

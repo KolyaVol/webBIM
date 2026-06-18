@@ -2,9 +2,13 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import type {
   BimObject,
+  CableObject,
+  ElectricalFixtureObject,
   FloorObject,
   DoorObject,
   FamilyInstanceObject,
+  PipeObject,
+  PlumbingFixtureObject,
   RoofObject,
   WindowObject,
   WallObject,
@@ -15,6 +19,8 @@ import { generateFloorGeometry } from '@/core/geometry/floorGeometry'
 import { generateOpeningGeometry } from '@/core/geometry/openingGeometry'
 import { generateRoofGeometry } from '@/core/geometry/roofGeometry'
 import { generateFamilyGeometry } from '@/core/geometry/familyGeometry'
+import { generateNetworkGeometry } from '@/core/geometry/networkGeometry'
+import { generateFixtureGeometry } from '@/core/geometry/fixtureGeometry'
 import { ObjectTransformGroup } from '@/scene/objects/ObjectTransformGroup'
 import { useProjectStore } from '@/state/projectStore'
 
@@ -207,6 +213,71 @@ export function OpeningMesh({ object, selected, elevation, onSelect }: MeshProps
           color={selected ? '#60a5fa' : color}
           transparent={opacity < 1}
           opacity={opacity}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
+  )
+}
+
+export function NetworkMesh({ object, selected, elevation, onSelect }: MeshProps) {
+  const network = object as PipeObject | CableObject
+  const project = useProjectStore((s) => s.project)
+
+  const geometry = useMemo(
+    () => generateNetworkGeometry(network.params),
+    [network.params],
+  )
+
+  const defaultColor = network.category === 'Pipe' ? '#38bdf8' : '#fbbf24'
+  const color = resolveColor(network.materialIds, project.materials)
+  const resolvedColor = network.materialIds.length > 0 ? color : defaultColor
+
+  return (
+    <group position={[0, elevation, 0]}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(network.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : resolvedColor}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+export function FixtureMesh({ object, selected, elevation, onSelect }: MeshProps) {
+  const fixture = object as PlumbingFixtureObject | ElectricalFixtureObject
+  const project = useProjectStore((s) => s.project)
+
+  const geometry = useMemo(
+    () => generateFixtureGeometry(fixture.category, fixture.subtype, fixture.params),
+    [fixture.category, fixture.subtype, fixture.params],
+  )
+
+  const defaultColor = fixture.category === 'PlumbingFixture' ? '#0ea5e9' : '#eab308'
+  const color = resolveColor(fixture.materialIds, project.materials)
+  const resolvedColor = fixture.materialIds.length > 0 ? color : defaultColor
+  const fixtureElevation = elevation + fixture.params.elevation
+
+  return (
+    <ObjectTransformGroup object={fixture} elevation={fixtureElevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(fixture.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : resolvedColor}
           emissive={selected ? '#1e3a5f' : '#000000'}
           emissiveIntensity={selected ? 0.3 : 0}
         />

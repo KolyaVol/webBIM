@@ -1,9 +1,15 @@
 import { nanoid } from 'nanoid'
 import type {
+  CableObject,
   DoorObject,
+  ElectricalFixtureObject,
+  ElectricalFixtureSubtype,
   FamilyInstanceObject,
   FloorObject,
   OpeningParams,
+  PipeObject,
+  PlumbingFixtureObject,
+  PlumbingFixtureSubtype,
   RoofObject,
   Vec2,
   Vec3,
@@ -187,6 +193,141 @@ export function createDoor(
   }
 }
 
+const PLUMBING_FIXTURE_DEFAULTS: Record<
+  PlumbingFixtureSubtype,
+  { width: number; depth: number; height: number; load: number }
+> = {
+  valve: { width: 0.15, depth: 0.15, height: 0.2, load: 0 },
+  pump: { width: 0.4, depth: 0.3, height: 0.35, load: 0.5 },
+  tank: { width: 0.6, depth: 0.6, height: 1.2, load: 0 },
+  tee: { width: 0.2, depth: 0.2, height: 0.1, load: 0 },
+  elbow: { width: 0.15, depth: 0.15, height: 0.15, load: 0 },
+}
+
+const ELECTRICAL_FIXTURE_DEFAULTS: Record<
+  ElectricalFixtureSubtype,
+  { width: number; depth: number; height: number; load: number }
+> = {
+  panel: { width: 0.5, depth: 0.15, height: 0.7, load: 0 },
+  switch: { width: 0.08, depth: 0.04, height: 0.12, load: 0 },
+  outlet: { width: 0.08, depth: 0.04, height: 0.12, load: 0 },
+  light: { width: 0.3, depth: 0.3, height: 0.1, load: 60 },
+}
+
+export function createPipe(
+  levelId: string,
+  start: Vec2,
+  end: Vec2,
+  materialId?: string,
+  elevation = 0,
+): PipeObject {
+  return {
+    id: nanoid(),
+    type: 'Pipe',
+    name: nextName('Pipe'),
+    category: 'Pipe',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: { ...DEFAULT_OBJECT_TRANSFORM },
+    params: {
+      start,
+      end,
+      diameter: 0.05,
+      elevation,
+      group: '',
+    },
+  }
+}
+
+export function createCable(
+  levelId: string,
+  start: Vec2,
+  end: Vec2,
+  materialId?: string,
+  elevation = 0,
+): CableObject {
+  return {
+    id: nanoid(),
+    type: 'Cable',
+    name: nextName('Cable'),
+    category: 'Cable',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: { ...DEFAULT_OBJECT_TRANSFORM },
+    params: {
+      start,
+      end,
+      diameter: 0.02,
+      elevation,
+      group: '',
+    },
+  }
+}
+
+export function createPlumbingFixture(
+  levelId: string,
+  subtype: PlumbingFixtureSubtype,
+  position: Vec2,
+  materialId?: string,
+  elevation = 0,
+): PlumbingFixtureObject {
+  const defaults = PLUMBING_FIXTURE_DEFAULTS[subtype]
+  return {
+    id: nanoid(),
+    type: 'PlumbingFixture',
+    name: nextName(`Plumbing ${subtype}`),
+    category: 'PlumbingFixture',
+    subtype,
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: createTransformFromPlacement(0, position),
+    params: {
+      width: defaults.width,
+      depth: defaults.depth,
+      height: defaults.height,
+      elevation,
+      group: '',
+      load: defaults.load,
+    },
+  }
+}
+
+export function createElectricalFixture(
+  levelId: string,
+  subtype: ElectricalFixtureSubtype,
+  position: Vec2,
+  materialId?: string,
+  elevation = 0,
+): ElectricalFixtureObject {
+  const defaults = ELECTRICAL_FIXTURE_DEFAULTS[subtype]
+  return {
+    id: nanoid(),
+    type: 'ElectricalFixture',
+    name: nextName(`Electrical ${subtype}`),
+    category: 'ElectricalFixture',
+    subtype,
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: createTransformFromPlacement(0, position),
+    params: {
+      width: defaults.width,
+      depth: defaults.depth,
+      height: defaults.height,
+      elevation,
+      group: '',
+      load: defaults.load,
+    },
+  }
+}
+
 export function createEmptyProject(name = 'Untitled Project'): Project {
   const levelId = nanoid()
   const materials = createDefaultMaterials()
@@ -194,7 +335,7 @@ export function createEmptyProject(name = 'Untitled Project'): Project {
   const catalogs = createDefaultCatalogs()
   resetNameCounters()
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: nanoid(),
     name,
     levels: [{ id: levelId, name: 'Level 1', elevation: 0 }],

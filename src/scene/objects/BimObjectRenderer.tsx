@@ -1,5 +1,13 @@
 import type { BimObject } from '@/types/bim'
-import { FamilyMesh, FloorMesh, OpeningMesh, RoofMesh, WallMesh } from './ObjectMeshes'
+import {
+  FamilyMesh,
+  FixtureMesh,
+  FloorMesh,
+  NetworkMesh,
+  OpeningMesh,
+  RoofMesh,
+  WallMesh,
+} from './ObjectMeshes'
 
 type Props = {
   object: BimObject
@@ -21,6 +29,12 @@ export function BimObjectRenderer({ object, selected, elevation, onSelect }: Pro
     case 'Window':
     case 'Door':
       return <OpeningMesh object={object} selected={selected} elevation={elevation} onSelect={onSelect} />
+    case 'Pipe':
+    case 'Cable':
+      return <NetworkMesh object={object} selected={selected} elevation={elevation} onSelect={onSelect} />
+    case 'PlumbingFixture':
+    case 'ElectricalFixture':
+      return <FixtureMesh object={object} selected={selected} elevation={elevation} onSelect={onSelect} />
     default:
       return null
   }

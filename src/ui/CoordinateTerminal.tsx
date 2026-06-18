@@ -15,6 +15,7 @@ export function CoordinateTerminal() {
   const draftPointZ = useProjectStore((s) => s.draftPointZ)
   const setDraftPointZ = useProjectStore((s) => s.setDraftPointZ)
   const placementFamilyId = useProjectStore((s) => s.placementFamilyId)
+  const placementFixture = useProjectStore((s) => s.placementFixture)
   const activeLevelId = useProjectStore((s) => s.activeLevelId)
   const [zInputText, setZInputText] = useState<string | null>(null)
   const zInputTextRef = useRef(zInputText)
@@ -26,7 +27,7 @@ export function CoordinateTerminal() {
   const level = useProjectStore((s) => s.project.levels.find((l) => l.id === s.activeLevelId))
   const levelElevation = level?.elevation ?? 0
 
-  const showZ = shouldUseDraftZKeyboard(activeTool, placementFamilyId)
+  const showZ = shouldUseDraftZKeyboard(activeTool, placementFamilyId, placementFixture)
 
   useEffect(() => {
     if (!showZ) {
@@ -36,7 +37,7 @@ export function CoordinateTerminal() {
     const { project: p } = useProjectStore.getState()
     setDraftPointZ(getDefaultDraftPointZ(activeTool, p.objects, activeLevelId, levelElevation))
     setZInputText(null)
-  }, [activeTool, activeLevelId, levelElevation, showZ, placementFamilyId, setDraftPointZ])
+  }, [activeTool, activeLevelId, levelElevation, showZ, placementFamilyId, placementFixture, setDraftPointZ])
 
   useEffect(() => {
     if (!showZ) return

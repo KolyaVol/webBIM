@@ -4,9 +4,13 @@ import type { Vec3, WallObject } from '@/types/bim'
 import { ROOF_CORNER_COUNT } from '@/core/roofCorners'
 import { useProjectStore } from '@/state/projectStore'
 import {
+  createCable,
   createDoor,
+  createElectricalFixture,
   createFamilyInstance,
   createFloor,
+  createPipe,
+  createPlumbingFixture,
   createRoof,
   createWall,
   createWindow,
@@ -15,6 +19,7 @@ import { getTransformedWallEndpointsXZ } from '@/core/transform'
 import { snapGroundPoint } from '@/tools/pointerHit'
 import { findNearestWallSnap } from '@/tools/wallSnap'
 import { isDraftPreviewTool, shouldShowFamilyPreview } from '@/tools/toolDraftPreview'
+import { hasActiveToolDraft } from '@/tools/createTools'
 
 export function ToolController() {
   const { gl, camera } = useThree()
@@ -22,6 +27,7 @@ export function ToolController() {
   const activeLevelId = useProjectStore((s) => s.activeLevelId)
   const project = useProjectStore((s) => s.project)
   const placementFamilyId = useProjectStore((s) => s.placementFamilyId)
+  const placementFixture = useProjectStore((s) => s.placementFixture)
   const addObject = useProjectStore((s) => s.addObject)
   const setToolDraftPoints = useProjectStore((s) => s.setToolDraftPoints)
   const setGroundCursor = useProjectStore((s) => s.setGroundCursor)
@@ -53,6 +59,15 @@ export function ToolController() {
 
   const handlePointerDown = useCallback(
     (e: PointerEvent) => {
+      if (e.button === 2) {
+        const { toolDraftPoints, roofDraftCorners } = useProjectStore.getState()
+        if (hasActiveToolDraft(toolDraftPoints, roofDraftCorners)) {
+          e.preventDefault()
+          clearToolDraft()
+        }
+        return
+      }
+
       if (e.button !== 0) return
       const point = getGroundPoint(e.clientX, e.clientY)
       if (!point) return
@@ -63,6 +78,29 @@ export function ToolController() {
           setToolDraftPoints([point])
         } else {
           addObject(createWall(activeLevelId, wallStart, point, defaultMaterialId))
+          clearToolDraft()
+        }
+        return
+      }
+
+      if (activeTool === 'pipe' || activeTool === 'cable') {
+        const start = useProjectStore.getState().toolDraftPoints[0] ?? null
+        const { draftPointZ } = useProjectStore.getState()
+        const levelElevation =
+          project.levels.find((l) => l.id === activeLevelId)?.elevation ?? 0
+        if (!start) {
+          setToolDraftPoints([point])
+        } else {
+          const creator = activeTool === 'pipe' ? createPipe : createCable
+          addObject(
+            creator(
+              activeLevelId,
+              start,
+              point,
+              defaultMaterialId,
+              draftPointZ - levelElevation,
+            ),
+          )
           clearToolDraft()
         }
         return
@@ -102,6 +140,35 @@ export function ToolController() {
         return
       }
 
+      if (activeTool === 'fixture' && placementFixture) {
+        const { draftPointZ } = useProjectStore.getState()
+        const levelElevation =
+          project.levels.find((l) => l.id === activeLevelId)?.elevation ?? 0
+        const relativeElevation = draftPointZ - levelElevation
+        if (placementFixture.domain === 'plumbing') {
+          addObject(
+            createPlumbingFixture(
+              activeLevelId,
+              placementFixture.subtype as 'valve' | 'pump' | 'tank' | 'tee' | 'elbow',
+              point,
+              defaultMaterialId,
+              relativeElevation,
+            ),
+          )
+        } else {
+          addObject(
+            createElectricalFixture(
+              activeLevelId,
+              placementFixture.subtype as 'panel' | 'switch' | 'outlet' | 'light',
+              point,
+              defaultMaterialId,
+              relativeElevation,
+            ),
+          )
+        }
+        return
+      }
+
       if (activeTool === 'window' || activeTool === 'door') {
         const walls = Object.values(project.objects).filter(
           (o): o is WallObject => o.category === 'Wall' && o.levelId === activeLevelId,
@@ -123,6 +190,7 @@ export function ToolController() {
       addObject,
       defaultMaterialId,
       placementFamilyId,
+      placementFixture,
       setToolDraftPoints,
       setRoofDraftCorners,
       clearToolDraft,
@@ -137,6 +205,10 @@ export function ToolController() {
 
       if (!isDraftPreviewTool(activeTool)) return
       if (activeTool === 'family' && !shouldShowFamilyPreview(activeTool, placementFamilyId)) {
+        setToolDraftCursor(null)
+        return
+      }
+      if (activeTool === 'fixture' && !placementFixture) {
         setToolDraftCursor(null)
         return
       }
@@ -165,7 +237,7 @@ export function ToolController() {
 
       setToolDraftCursor(point)
     },
-    [activeTool, activeLevelId, project.objects, placementFamilyId, getGroundPoint, setGroundCursor, setToolDraftCursor],
+    [activeTool, activeLevelId, project.objects, placementFamilyId, placementFixture, getGroundPoint, setGroundCursor, setToolDraftCursor],
   )
 
   const handlePointerLeave = useCallback(() => {
@@ -187,18 +259,27 @@ export function ToolController() {
     [activeTool, clearToolDraft, finishFloor],
   )
 
+  const handleContextMenu = useCallback((e: Event) => {
+    const { toolDraftPoints, roofDraftCorners } = useProjectStore.getState()
+    if (hasActiveToolDraft(toolDraftPoints, roofDraftCorners)) {
+      e.preventDefault()
+    }
+  }, [])
+
   useEffect(() => {
     const el = gl.domElement
     el.addEventListener('pointerdown', handlePointerDown)
     el.addEventListener('pointermove', handlePointerMove)
     el.addEventListener('pointerleave', handlePointerLeave)
     el.addEventListener('dblclick', handleDoubleClick)
+    el.addEventListener('contextmenu', handleContextMenu)
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       el.removeEventListener('pointerdown', handlePointerDown)
       el.removeEventListener('pointermove', handlePointerMove)
       el.removeEventListener('pointerleave', handlePointerLeave)
       el.removeEventListener('dblclick', handleDoubleClick)
+      el.removeEventListener('contextmenu', handleContextMenu)
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [
@@ -207,6 +288,7 @@ export function ToolController() {
     handlePointerMove,
     handlePointerLeave,
     handleDoubleClick,
+    handleContextMenu,
     handleKeyDown,
   ])
 

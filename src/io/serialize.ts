@@ -417,6 +417,66 @@ function sanitizeObjects(raw: unknown): Record<string, BimObject> {
           ? { ...openingBase, category: 'Window' }
           : { ...openingBase, category: 'Door' }
       sanitized[id] = opening
+      continue
+    }
+
+    if (
+      (category === 'Pipe' || category === 'Cable') &&
+      isVec2(rawObject.params.start) &&
+      isVec2(rawObject.params.end)
+    ) {
+      sanitized[id] = {
+        ...common,
+        category,
+        params: {
+          start: rawObject.params.start,
+          end: rawObject.params.end,
+          diameter: toNumber(
+            rawObject.params.diameter,
+            category === 'Pipe' ? 0.05 : 0.02,
+          ),
+          elevation: toNumber(rawObject.params.elevation, 0),
+          group: toString(rawObject.params.group, ''),
+        },
+      } as BimObject
+      continue
+    }
+
+    if (category === 'PlumbingFixture' && typeof rawObject.subtype === 'string') {
+      const subtype = rawObject.subtype
+      if (!['valve', 'pump', 'tank', 'tee', 'elbow'].includes(subtype)) continue
+      sanitized[id] = {
+        ...common,
+        category: 'PlumbingFixture',
+        subtype: subtype as 'valve' | 'pump' | 'tank' | 'tee' | 'elbow',
+        params: {
+          width: toNumber(rawObject.params.width, 0.2),
+          depth: toNumber(rawObject.params.depth, 0.2),
+          height: toNumber(rawObject.params.height, 0.2),
+          elevation: toNumber(rawObject.params.elevation, 0),
+          group: toString(rawObject.params.group, ''),
+          load: toNumber(rawObject.params.load, 0),
+        },
+      }
+      continue
+    }
+
+    if (category === 'ElectricalFixture' && typeof rawObject.subtype === 'string') {
+      const subtype = rawObject.subtype
+      if (!['panel', 'switch', 'outlet', 'light'].includes(subtype)) continue
+      sanitized[id] = {
+        ...common,
+        category: 'ElectricalFixture',
+        subtype: subtype as 'panel' | 'switch' | 'outlet' | 'light',
+        params: {
+          width: toNumber(rawObject.params.width, 0.2),
+          depth: toNumber(rawObject.params.depth, 0.2),
+          height: toNumber(rawObject.params.height, 0.2),
+          elevation: toNumber(rawObject.params.elevation, 0),
+          group: toString(rawObject.params.group, ''),
+          load: toNumber(rawObject.params.load, 0),
+        },
+      }
     }
   }
 

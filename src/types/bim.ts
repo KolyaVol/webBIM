@@ -23,7 +23,25 @@ export const DEFAULT_OBJECT_TRANSFORM: ObjectTransform = {
   anchor: { kind: 'center' },
 }
 
-export type BimCategory = 'Wall' | 'Floor' | 'Window' | 'Door' | 'Roof' | 'Family'
+export type BimCategory =
+  | 'Wall'
+  | 'Floor'
+  | 'Window'
+  | 'Door'
+  | 'Roof'
+  | 'Family'
+  | 'Pipe'
+  | 'Cable'
+  | 'PlumbingFixture'
+  | 'ElectricalFixture'
+
+export type PlumbingFixtureSubtype = 'valve' | 'pump' | 'tank' | 'tee' | 'elbow'
+export type ElectricalFixtureSubtype = 'panel' | 'switch' | 'outlet' | 'light'
+
+export type PlacementFixture = {
+  domain: 'plumbing' | 'electrical'
+  subtype: PlumbingFixtureSubtype | ElectricalFixtureSubtype
+}
 
 export type Relationship = {
   type: 'hosted' | 'adjacent'
@@ -68,6 +86,23 @@ export type RoofParams = {
   slope: number
 }
 
+export type NetworkParams = {
+  start: Vec2
+  end: Vec2
+  diameter: number
+  elevation: number
+  group: string
+}
+
+export type FixtureParams = {
+  width: number
+  depth: number
+  height: number
+  elevation: number
+  group: string
+  load: number
+}
+
 export type WallObject = BimObjectBase & {
   category: 'Wall'
   params: WallParams
@@ -101,6 +136,28 @@ export type FamilyInstanceObject = BimObjectBase & {
   overrides: Record<string, number>
 }
 
+export type PipeObject = BimObjectBase & {
+  category: 'Pipe'
+  params: NetworkParams
+}
+
+export type CableObject = BimObjectBase & {
+  category: 'Cable'
+  params: NetworkParams
+}
+
+export type PlumbingFixtureObject = BimObjectBase & {
+  category: 'PlumbingFixture'
+  subtype: PlumbingFixtureSubtype
+  params: FixtureParams
+}
+
+export type ElectricalFixtureObject = BimObjectBase & {
+  category: 'ElectricalFixture'
+  subtype: ElectricalFixtureSubtype
+  params: FixtureParams
+}
+
 export type BimObject =
   | WallObject
   | FloorObject
@@ -108,6 +165,10 @@ export type BimObject =
   | DoorObject
   | RoofObject
   | FamilyInstanceObject
+  | PipeObject
+  | CableObject
+  | PlumbingFixtureObject
+  | ElectricalFixtureObject
 
 export type ToolType =
   | 'select'
@@ -118,3 +179,6 @@ export type ToolType =
   | 'door'
   | 'roof'
   | 'family'
+  | 'pipe'
+  | 'cable'
+  | 'fixture'

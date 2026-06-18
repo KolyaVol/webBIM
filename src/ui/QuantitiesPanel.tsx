@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
 import { useProjectStore } from '@/state/projectStore'
 import { calculateQuantities } from '@/core/quantities/quantityTakeoff'
+import { calculateSystemsReport } from '@/core/quantities/systemsTakeoff'
 import { exportReportCsv, exportReportJson } from '@/core/quantities/exportReport'
+import { exportReportXlsx } from '@/core/quantities/exportReportXlsx'
+import { exportReportPdf } from '@/core/quantities/exportReportPdf'
 
 export function QuantitiesPanel() {
   const project = useProjectStore((s) => s.project)
@@ -11,23 +14,88 @@ export function QuantitiesPanel() {
     [project.objects, project.materials, project.families],
   )
 
+  const systemsReport = useMemo(
+    () => calculateSystemsReport(project.objects),
+    [project.objects],
+  )
+
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          className="flex-1 rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
+          className="rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
           onClick={() => exportReportJson(report, project.name)}
         >
           Export JSON
         </button>
         <button
           type="button"
-          className="flex-1 rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
+          className="rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
           onClick={() => exportReportCsv(report, project.name)}
         >
           Export CSV
         </button>
+        <button
+          type="button"
+          className="rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
+          onClick={() => exportReportXlsx(report, systemsReport, project.name)}
+        >
+          Export XLSX
+        </button>
+        <button
+          type="button"
+          className="rounded bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600"
+          onClick={() => exportReportPdf(report, systemsReport, project.name)}
+        >
+          Export PDF
+        </button>
+      </div>
+
+      <div>
+        <p className="mb-1 text-[10px] font-medium text-slate-400">Plumbing</p>
+        <p className="text-[10px] text-slate-400">
+          Pipe length: {systemsReport.plumbing.totalPipeLength.toFixed(2)} m
+        </p>
+        <p className="text-[10px] text-slate-500">
+          Fittings: V{systemsReport.plumbing.fittingCounts.valve} P
+          {systemsReport.plumbing.fittingCounts.pump} T
+          {systemsReport.plumbing.fittingCounts.tank} Tee
+          {systemsReport.plumbing.fittingCounts.tee} E
+          {systemsReport.plumbing.fittingCounts.elbow}
+        </p>
+      </div>
+
+      <div>
+        <p className="mb-1 text-[10px] font-medium text-slate-400">Electrical</p>
+        <p className="text-[10px] text-slate-400">
+          Cable length: {systemsReport.electrical.totalCableLength.toFixed(2)} m
+        </p>
+        <p className="text-[10px] text-slate-400">
+          Connected load: {systemsReport.electrical.connectedLoad.toFixed(0)} W
+        </p>
+        <p className="text-[10px] text-slate-500">
+          Est. consumption: {systemsReport.electrical.estimatedConsumptionKwhPerDay.toFixed(2)}{' '}
+          kWh/day
+        </p>
+        {systemsReport.electrical.byCircuit.length > 0 && (
+          <table className="mt-1 w-full text-[10px]">
+            <thead>
+              <tr className="text-slate-500">
+                <th className="text-left">Circuit</th>
+                <th className="text-right">Load (W)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {systemsReport.electrical.byCircuit.map((row) => (
+                <tr key={row.group} className="text-slate-400">
+                  <td>{row.group}</td>
+                  <td className="text-right">{row.load.toFixed(0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {report.materialSummary.length > 0 && (

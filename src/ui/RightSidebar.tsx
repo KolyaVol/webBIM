@@ -5,8 +5,9 @@ import { MaterialsPanel } from '@/ui/MaterialsPanel'
 import { FamiliesPanel } from '@/ui/FamiliesPanel'
 import { CatalogPanel } from '@/ui/CatalogPanel'
 import { QuantitiesPanel } from '@/ui/QuantitiesPanel'
+import { SystemsPanel } from '@/ui/SystemsPanel'
 
-type Tab = 'tree' | 'properties' | 'materials' | 'families' | 'catalogs' | 'quantities'
+type Tab = 'tree' | 'properties' | 'materials' | 'families' | 'catalogs' | 'systems' | 'quantities'
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'tree', label: 'Tree' },
@@ -14,7 +15,8 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'materials', label: 'Mats' },
   { id: 'families', label: 'Families' },
   { id: 'catalogs', label: 'Catalog' },
-  { id: 'quantities', label: 'Qty' },
+  { id: 'systems', label: 'Systems' },
+  { id: 'quantities', label: 'Reports' },
 ]
 
 export function RightSidebar() {
@@ -50,6 +52,11 @@ export function RightSidebar() {
         {tab === 'catalogs' && (
           <div className="flex-1 overflow-y-auto p-3">
             <CatalogPanel />
+          </div>
+        )}
+        {tab === 'systems' && (
+          <div className="flex-1 overflow-y-auto p-3">
+            <SystemsPanel />
           </div>
         )}
         {tab === 'quantities' && (

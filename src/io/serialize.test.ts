@@ -127,4 +127,67 @@ describe('deserializeProject', () => {
     expect(project.settings.gridSize).toBe(0.5)
     expect(project.settings.snapToGrid).toBe(true)
   })
+
+  it('round-trips phase 3 system objects', () => {
+    const original = buildSampleProject()
+    const levelId = original.levels[0].id
+    const pipe = {
+      id: 'pipe-1',
+      type: 'Pipe',
+      name: 'Pipe 1',
+      category: 'Pipe' as const,
+      levelId,
+      materialIds: [],
+      metadata: {},
+      relationships: [],
+      transform: {
+        position: { x: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        localRotation: { x: 0, y: 0, z: 0 },
+        anchor: { kind: 'center' as const },
+      },
+      params: {
+        start: { x: 0, z: 0 },
+        end: { x: 5, z: 0 },
+        diameter: 0.05,
+        elevation: 1,
+        group: 'CW',
+      },
+    }
+    const fixture = {
+      id: 'fix-1',
+      type: 'ElectricalFixture',
+      name: 'Light 1',
+      category: 'ElectricalFixture' as const,
+      subtype: 'light' as const,
+      levelId,
+      materialIds: [],
+      metadata: {},
+      relationships: [],
+      transform: {
+        position: { x: 2, z: 2 },
+        rotation: { x: 0, y: 0, z: 0 },
+        localRotation: { x: 0, y: 0, z: 0 },
+        anchor: { kind: 'center' as const },
+      },
+      params: {
+        width: 0.3,
+        depth: 0.3,
+        height: 0.1,
+        elevation: 2.5,
+        group: 'L1',
+        load: 60,
+      },
+    }
+    original.objects[pipe.id] = pipe
+    original.objects[fixture.id] = fixture
+
+    const restored = deserializeProject(serializeProject(original))
+    expect(restored.objects['pipe-1'].category).toBe('Pipe')
+    expect(restored.objects['fix-1'].category).toBe('ElectricalFixture')
+    if (restored.objects['fix-1'].category === 'ElectricalFixture') {
+      expect(restored.objects['fix-1'].subtype).toBe('light')
+      expect(restored.objects['fix-1'].params.load).toBe(60)
+    }
+  })
 })

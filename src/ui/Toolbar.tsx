@@ -11,6 +11,8 @@ const tools: { id: ToolType; label: string }[] = [
   { id: 'window', label: 'Window' },
   { id: 'door', label: 'Door' },
   { id: 'family', label: 'Family' },
+  { id: 'pipe', label: 'Pipe' },
+  { id: 'cable', label: 'Cable' },
 ]
 
 export function Toolbar() {
@@ -30,11 +32,21 @@ export function Toolbar() {
             ? 'Wall: click end point'
             : activeTool === 'wall'
               ? 'Wall: click start point'
-              : activeTool === 'window' || activeTool === 'door'
+              : activeTool === 'pipe' && toolDraftPoints.length === 1
+                ? 'Pipe: click end point'
+                : activeTool === 'pipe'
+                  ? 'Pipe: click start point'
+                  : activeTool === 'cable' && toolDraftPoints.length === 1
+                    ? 'Cable: click end point'
+                    : activeTool === 'cable'
+                      ? 'Cable: click start point'
+                      : activeTool === 'window' || activeTool === 'door'
                 ? 'Click a wall to place opening'
                 : activeTool === 'family'
                   ? 'Click to place family'
-                  : null
+                  : activeTool === 'fixture'
+                    ? 'Click to place fixture'
+                    : null
 
   return (
     <div className="flex flex-col bg-slate-900">
@@ -60,7 +72,7 @@ export function Toolbar() {
           </p>
         )}
         <p className="mt-2 px-1 text-[10px] leading-tight text-slate-500">
-          Coordinates &amp; Z in bottom-left terminal. Esc to cancel draft.
+          Coordinates &amp; Z in bottom-left terminal. Esc or RMB to cancel draft.
         </p>
       </div>
     </div>

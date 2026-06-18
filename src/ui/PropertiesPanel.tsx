@@ -305,6 +305,80 @@ function ObjectProperties({ object }: { object: BimObject }) {
           />
         </>
       )}
+
+      {(object.category === 'Pipe' || object.category === 'Cable') && (
+        <>
+          <Vec2Input
+            label="Start"
+            value={object.params.start}
+            onChange={(start) => patch({ params: { ...object.params, start } })}
+          />
+          <Vec2Input
+            label="End"
+            value={object.params.end}
+            onChange={(end) => patch({ params: { ...object.params, end } })}
+          />
+          <NumberInput
+            label="Diameter"
+            value={object.params.diameter}
+            onChange={(diameter) => patch({ params: { ...object.params, diameter } })}
+          />
+          <NumberInput
+            label="Elevation"
+            value={object.params.elevation}
+            onChange={(elevation) => patch({ params: { ...object.params, elevation } })}
+          />
+          <div className="grid grid-cols-2 items-center gap-2">
+            <span className="text-xs text-slate-400">Group</span>
+            <input
+              type="text"
+              className="rounded bg-slate-800 px-2 py-1 text-xs"
+              value={object.params.group}
+              onChange={(e) => patch({ params: { ...object.params, group: e.target.value } })}
+            />
+          </div>
+        </>
+      )}
+
+      {(object.category === 'PlumbingFixture' || object.category === 'ElectricalFixture') && (
+        <>
+          <p className="text-[10px] text-slate-500">Subtype: {object.subtype}</p>
+          <NumberInput
+            label="Width"
+            value={object.params.width}
+            onChange={(width) => patch({ params: { ...object.params, width } })}
+          />
+          <NumberInput
+            label="Depth"
+            value={object.params.depth}
+            onChange={(depth) => patch({ params: { ...object.params, depth } })}
+          />
+          <NumberInput
+            label="Height"
+            value={object.params.height}
+            onChange={(height) => patch({ params: { ...object.params, height } })}
+          />
+          <NumberInput
+            label="Elevation"
+            value={object.params.elevation}
+            onChange={(elevation) => patch({ params: { ...object.params, elevation } })}
+          />
+          <div className="grid grid-cols-2 items-center gap-2">
+            <span className="text-xs text-slate-400">Group</span>
+            <input
+              type="text"
+              className="rounded bg-slate-800 px-2 py-1 text-xs"
+              value={object.params.group}
+              onChange={(e) => patch({ params: { ...object.params, group: e.target.value } })}
+            />
+          </div>
+          <NumberInput
+            label="Load"
+            value={object.params.load}
+            onChange={(load) => patch({ params: { ...object.params, load } })}
+          />
+        </>
+      )}
     </div>
   )
 }

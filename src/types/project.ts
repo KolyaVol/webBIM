@@ -3,7 +3,7 @@ import type { Material } from './material'
 import type { ObjectFamily } from './family'
 import type { Catalog } from './catalog'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export type Level = {
   id: string

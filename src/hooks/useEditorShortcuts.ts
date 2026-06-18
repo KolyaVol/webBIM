@@ -17,10 +17,11 @@ export function useEditorShortcuts(): void {
         redo,
         activeTool,
         placementFamilyId,
+        placementFixture,
       } = state
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (shouldUseDraftZKeyboard(activeTool, placementFamilyId)) return
+        if (shouldUseDraftZKeyboard(activeTool, placementFamilyId, placementFixture)) return
         e.preventDefault()
         deleteSelection()
         return
