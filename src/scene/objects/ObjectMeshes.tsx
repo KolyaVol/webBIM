@@ -1,10 +1,20 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import type { BimObject, FloorObject, DoorObject, WindowObject, WallObject } from '@/types/bim'
+import type {
+  BimObject,
+  FloorObject,
+  DoorObject,
+  FamilyInstanceObject,
+  RoofObject,
+  WindowObject,
+  WallObject,
+} from '@/types/bim'
 import type { Material } from '@/types/material'
 import { generateWallGeometry } from '@/core/geometry/wallGeometry'
 import { generateFloorGeometry } from '@/core/geometry/floorGeometry'
 import { generateOpeningGeometry } from '@/core/geometry/openingGeometry'
+import { generateRoofGeometry } from '@/core/geometry/roofGeometry'
+import { generateFamilyGeometry } from '@/core/geometry/familyGeometry'
 import { ObjectTransformGroup } from '@/scene/objects/ObjectTransformGroup'
 import { useProjectStore } from '@/state/projectStore'
 
@@ -87,6 +97,70 @@ export function FloorMesh({ object, selected, elevation, onSelect }: MeshProps) 
         onClick={(e) => {
           e.stopPropagation()
           onSelect(floor.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : color}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
+  )
+}
+
+export function RoofMesh({ object, selected, elevation, onSelect }: MeshProps) {
+  const roof = object as RoofObject
+  const project = useProjectStore((s) => s.project)
+
+  const geometry = useMemo(
+    () => generateRoofGeometry(roof.params.corners, roof.params.thickness),
+    [roof.params.corners, roof.params.thickness],
+  )
+
+  const color = resolveColor(roof.materialIds, project.materials)
+
+  return (
+    <ObjectTransformGroup object={roof} elevation={elevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(roof.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : color}
+          side={THREE.DoubleSide}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
+  )
+}
+
+export function FamilyMesh({ object, selected, elevation, onSelect }: MeshProps) {
+  const instance = object as FamilyInstanceObject
+  const project = useProjectStore((s) => s.project)
+  const family = project.families[instance.familyId]
+
+  const geometry = useMemo(() => {
+    if (!family) return new THREE.BufferGeometry()
+    return generateFamilyGeometry(family, instance.overrides)
+  }, [family, instance.overrides])
+
+  const color = resolveColor(instance.materialIds, project.materials)
+
+  if (!family) return null
+
+  return (
+    <ObjectTransformGroup object={instance} elevation={elevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(instance.id, e.shiftKey)
         }}
       >
         <meshStandardMaterial

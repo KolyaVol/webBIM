@@ -23,7 +23,7 @@ export const DEFAULT_OBJECT_TRANSFORM: ObjectTransform = {
   anchor: { kind: 'center' },
 }
 
-export type BimCategory = 'Wall' | 'Floor' | 'Window' | 'Door'
+export type BimCategory = 'Wall' | 'Floor' | 'Window' | 'Door' | 'Roof' | 'Family'
 
 export type Relationship = {
   type: 'hosted' | 'adjacent'
@@ -62,6 +62,12 @@ export type OpeningParams = {
   offset: number
 }
 
+export type RoofParams = {
+  corners: [Vec3, Vec3, Vec3, Vec3]
+  thickness: number
+  slope: number
+}
+
 export type WallObject = BimObjectBase & {
   category: 'Wall'
   params: WallParams
@@ -84,6 +90,31 @@ export type DoorObject = BimObjectBase & {
   params: OpeningParams
 }
 
-export type BimObject = WallObject | FloorObject | WindowObject | DoorObject
+export type RoofObject = BimObjectBase & {
+  category: 'Roof'
+  params: RoofParams
+}
 
-export type ToolType = 'select' | 'rotate' | 'wall' | 'floor' | 'window' | 'door'
+export type FamilyInstanceObject = BimObjectBase & {
+  category: 'Family'
+  familyId: string
+  overrides: Record<string, number>
+}
+
+export type BimObject =
+  | WallObject
+  | FloorObject
+  | WindowObject
+  | DoorObject
+  | RoofObject
+  | FamilyInstanceObject
+
+export type ToolType =
+  | 'select'
+  | 'rotate'
+  | 'wall'
+  | 'floor'
+  | 'window'
+  | 'door'
+  | 'roof'
+  | 'family'

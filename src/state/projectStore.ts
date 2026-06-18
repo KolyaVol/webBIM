@@ -1,6 +1,8 @@
 import { create } from 'zustand'
-import type { BimObject, ToolType } from '@/types/bim'
+import type { BimObject, ToolType, Vec2, Vec3 } from '@/types/bim'
 import type { Material } from '@/types/material'
+import type { ObjectFamily } from '@/types/family'
+import type { Catalog } from '@/types/catalog'
 import type { Project } from '@/types/project'
 import { cloneObjectsForPaste } from '@/core/clipboard'
 import { createCustomMaterial } from '@/core/materials/defaultCatalog'
@@ -33,11 +35,24 @@ function cleanObjectsAfterRemoval(
   )
 }
 
+type ToolDraftSnap = {
+  wallId: string
+  offset: number
+  projected: Vec2
+}
+
 type ProjectState = {
   project: Project
   activeLevelId: string
   selectedIds: string[]
   activeTool: ToolType
+  placementFamilyId: string | null
+  toolDraftPoints: Vec2[]
+  roofDraftCorners: Vec3[]
+  draftPointZ: number
+  groundCursor: Vec2 | null
+  toolDraftCursor: Vec2 | null
+  toolDraftSnap: ToolDraftSnap | null
   autosaveStatus: 'idle' | 'saving' | 'saved'
   historyPast: EditorSnapshot[]
   historyFuture: EditorSnapshot[]
@@ -46,6 +61,17 @@ type ProjectState = {
   loadProject: (project: Project) => void
   setActiveLevel: (levelId: string) => void
   setTool: (tool: ToolType) => void
+  setPlacementFamily: (familyId: string | null) => void
+  setToolDraftPoints: (points: Vec2[]) => void
+  setRoofDraftCorners: (corners: Vec3[]) => void
+  setDraftPointZ: (z: number) => void
+  setGroundCursor: (cursor: Vec2 | null) => void
+  setToolDraftCursor: (cursor: Vec2 | null, snap?: ToolDraftSnap | null) => void
+  clearToolDraft: () => void
+  addFamily: (family: ObjectFamily) => void
+  updateFamily: (id: string, patch: Partial<ObjectFamily>) => void
+  addCatalog: (catalog: Catalog) => void
+  importMaterial: (material: Material) => Material
   select: (ids: string[], additive?: boolean) => void
   clearSelection: () => void
   addObject: (object: BimObject) => void
@@ -72,6 +98,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   activeLevelId: initialProject.levels[0].id,
   selectedIds: [],
   activeTool: 'select',
+  placementFamilyId: null,
+  toolDraftPoints: [],
+  roofDraftCorners: [],
+  draftPointZ: 0,
+  groundCursor: null,
+  toolDraftCursor: null,
+  toolDraftSnap: null,
   autosaveStatus: 'idle',
   historyPast: [],
   historyFuture: [],
@@ -136,6 +169,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       activeLevelId: project.levels[0].id,
       selectedIds: [],
       activeTool: 'select',
+      placementFamilyId: null,
+      toolDraftPoints: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
       historyPast: [],
       historyFuture: [],
       clipboard: [],
@@ -147,6 +184,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       project,
       activeLevelId: project.levels[0]?.id ?? '',
       selectedIds: [],
+      placementFamilyId: null,
+      toolDraftPoints: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
       historyPast: [],
       historyFuture: [],
       clipboard: [],
@@ -159,7 +200,80 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set({
       activeTool: tool,
       selectedIds: tool === 'select' || tool === 'rotate' ? get().selectedIds : [],
+      placementFamilyId: tool === 'family' ? get().placementFamilyId : null,
+      toolDraftPoints: [],
+      roofDraftCorners: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
     }),
+
+  setPlacementFamily: (familyId) =>
+    set({
+      placementFamilyId: familyId,
+      activeTool: familyId ? 'family' : 'select',
+      selectedIds: [],
+      toolDraftPoints: [],
+      roofDraftCorners: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
+    }),
+
+  setToolDraftPoints: (points) => set({ toolDraftPoints: points }),
+
+  setRoofDraftCorners: (corners) => set({ roofDraftCorners: corners }),
+
+  setDraftPointZ: (z) => set({ draftPointZ: z }),
+
+  setGroundCursor: (cursor) => set({ groundCursor: cursor }),
+
+  setToolDraftCursor: (cursor, snap = null) =>
+    set({ toolDraftCursor: cursor, toolDraftSnap: snap }),
+
+  clearToolDraft: () =>
+    set({
+      toolDraftPoints: [],
+      roofDraftCorners: [],
+      toolDraftCursor: null,
+      toolDraftSnap: null,
+    }),
+
+  addFamily: (family) => {
+    set((state) => ({
+      project: {
+        ...state.project,
+        families: { ...state.project.families, [family.id]: family },
+      },
+    }))
+  },
+
+  updateFamily: (id, patch) => {
+    set((state) => {
+      const existing = state.project.families[id]
+      if (!existing) return state
+      return {
+        project: {
+          ...state.project,
+          families: { ...state.project.families, [id]: { ...existing, ...patch } },
+        },
+      }
+    })
+  },
+
+  addCatalog: (catalog) => {
+    set((state) => ({
+      project: { ...state.project, catalogs: [...state.project.catalogs, catalog] },
+    }))
+  },
+
+  importMaterial: (material) => {
+    set((state) => ({
+      project: {
+        ...state.project,
+        materials: { ...state.project.materials, [material.id]: material },
+      },
+    }))
+    return material
+  },
 
   select: (ids, additive = false) => {
     set((state) => ({

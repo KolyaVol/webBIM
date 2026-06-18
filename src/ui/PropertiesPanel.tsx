@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import type { BimObject, EulerRotation, ObjectTransform, TransformAnchor, Vec2 } from '@/types/bim'
+import type { BimObject, EulerRotation, FamilyInstanceObject, ObjectTransform, TransformAnchor, Vec2, Vec3 } from '@/types/bim'
+import { computeSlopeFromCorners } from '@/core/roofCorners'
 import { anchorKey, canRotateObject, getAnchorOptions, getEffectiveRotation, withGlobalRotation, withPreservedAnchorChange } from '@/core/transform'
 import { useProjectStore } from '@/state/projectStore'
 
@@ -153,6 +154,39 @@ function TransformProperties({
   )
 }
 
+function FamilyOverrides({
+  object,
+  onPatch,
+}: {
+  object: FamilyInstanceObject
+  onPatch: (p: Partial<BimObject>) => void
+}) {
+  const families = useProjectStore((s) => s.project.families)
+  const family = families[object.familyId]
+
+  if (!family) {
+    return <p className="text-xs text-slate-500">Family not found.</p>
+  }
+
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-slate-400">{family.name}</p>
+      {family.parameters.map((param) => (
+        <NumberInput
+          key={param.name}
+          label={param.label}
+          value={object.overrides[param.name] ?? param.value}
+          onChange={(value) =>
+            onPatch({
+              overrides: { ...object.overrides, [param.name]: value },
+            } as Partial<BimObject>)
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
 function ObjectProperties({ object }: { object: BimObject }) {
   const updateObject = useProjectStore((s) => s.updateObject)
 
@@ -209,6 +243,42 @@ function ObjectProperties({ object }: { object: BimObject }) {
           value={object.params.thickness}
           onChange={(thickness) => patch({ params: { ...object.params, thickness } })}
         />
+      )}
+
+      {object.category === 'Roof' && (
+        <>
+          <NumberInput
+            label="Thickness"
+            value={object.params.thickness}
+            onChange={(thickness) => patch({ params: { ...object.params, thickness } })}
+          />
+          {object.params.corners.map((corner, i) => (
+            <NumberInput
+              key={i}
+              label={`Point ${i + 1} Z`}
+              value={corner.y}
+              onChange={(y) => {
+                const corners = object.params.corners.map((c, j) =>
+                  j === i ? { ...c, y } : c,
+                ) as [Vec3, Vec3, Vec3, Vec3]
+                patch({
+                  params: {
+                    ...object.params,
+                    corners,
+                    slope: computeSlopeFromCorners(corners),
+                  },
+                })
+              }}
+            />
+          ))}
+          <p className="text-[10px] text-slate-500">
+            Slope: {object.params.slope.toFixed(1)}°
+          </p>
+        </>
+      )}
+
+      {object.category === 'Family' && (
+        <FamilyOverrides object={object} onPatch={patch} />
       )}
 
       {(object.category === 'Window' || object.category === 'Door') && (

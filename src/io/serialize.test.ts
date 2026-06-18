@@ -14,6 +14,8 @@ describe('serializeProject', () => {
     expect(restored.settings).toEqual(original.settings)
     expect(Object.keys(restored.objects)).toHaveLength(Object.keys(original.objects).length)
     expect(restored.objects).toEqual(original.objects)
+    expect(restored.families).toEqual(original.families)
+    expect(restored.catalogs).toEqual(original.catalogs)
     expect(restored.schemaVersion).toBe(SCHEMA_VERSION)
   })
 

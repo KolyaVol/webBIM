@@ -4,6 +4,7 @@ import type {
   EulerRotation,
   FloorObject,
   ObjectTransform,
+  RoofObject,
   TransformAnchor,
   Vec2,
   Vec3,
@@ -100,10 +101,27 @@ export function resolveFloorAnchorPoint3D(floor: FloorObject, anchor: TransformA
   return { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 }
 }
 
+export function resolveRoofAnchorPoint3D(roof: RoofObject, anchor: TransformAnchor): Vec3 {
+  const corners = roof.params.corners
+  const centroid = {
+    x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length,
+    y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length,
+    z: corners.reduce((sum, p) => sum + p.z, 0) / corners.length,
+  }
+
+  if (anchor.kind === 'corner') {
+    const point = corners[anchor.index]
+    if (point) return { ...point }
+  }
+
+  return centroid
+}
+
 export function resolveAnchorPoint3D(obj: BimObject): Vec3 {
   const anchor = obj.transform?.anchor ?? DEFAULT_OBJECT_TRANSFORM.anchor
   if (obj.category === 'Wall') return resolveWallAnchorPoint3D(obj, anchor)
   if (obj.category === 'Floor') return resolveFloorAnchorPoint3D(obj, anchor)
+  if (obj.category === 'Roof') return resolveRoofAnchorPoint3D(obj, anchor)
   return { x: 0, y: 0, z: 0 }
 }
 
@@ -131,6 +149,13 @@ export function getAnchorOptions(obj: BimObject): AnchorOption[] {
     }
     for (let i = 0; i < n; i++) {
       options.push({ anchor: { kind: 'edge', index: i }, label: `E${i + 1}` })
+    }
+  }
+
+  if (obj.category === 'Roof') {
+    const labels = ['B1', 'B2', 'T1', 'T2']
+    for (let i = 0; i < 4; i++) {
+      options.push({ anchor: { kind: 'corner', index: i }, label: labels[i] })
     }
   }
 
@@ -302,7 +327,12 @@ export function getWorldAnchorPoint(obj: BimObject): Vec3 {
 }
 
 export function canRotateObject(obj: BimObject): boolean {
-  return obj.category === 'Wall' || obj.category === 'Floor'
+  return (
+    obj.category === 'Wall' ||
+    obj.category === 'Floor' ||
+    obj.category === 'Roof' ||
+    obj.category === 'Family'
+  )
 }
 
 export function getObjectPivotXZ(obj: BimObject): Vec2 | null {

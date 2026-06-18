@@ -1,9 +1,12 @@
 import { nanoid } from 'nanoid'
 import type {
   DoorObject,
+  FamilyInstanceObject,
   FloorObject,
   OpeningParams,
+  RoofObject,
   Vec2,
+  Vec3,
   WallObject,
   WindowObject,
 } from '@/types/bim'
@@ -13,7 +16,10 @@ import {
   canonicalizeWallFromWorld,
   createTransformFromPlacement,
 } from '@/core/geometryCanonicalize'
+import { computeSlopeFromCorners } from '@/core/roofCorners'
 import { createDefaultMaterials } from '@/core/materials/defaultCatalog'
+import { createDefaultFamilies } from '@/core/families/defaultFamilies'
+import { createDefaultCatalogs } from '@/core/catalog/defaultCatalogs'
 import type { Project } from '@/types/project'
 
 let nameCounter: Record<string, number> = {}
@@ -83,6 +89,51 @@ export function createFloor(
   }
 }
 
+export function createRoof(
+  levelId: string,
+  corners: [Vec3, Vec3, Vec3, Vec3],
+  materialId?: string,
+  slope?: number,
+): RoofObject {
+  return {
+    id: nanoid(),
+    type: 'Roof',
+    name: nextName('Roof'),
+    category: 'Roof',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: { ...DEFAULT_OBJECT_TRANSFORM },
+    params: {
+      corners,
+      thickness: 0.2,
+      slope: slope ?? computeSlopeFromCorners(corners),
+    },
+  }
+}
+
+export function createFamilyInstance(
+  levelId: string,
+  familyId: string,
+  position: Vec2,
+  materialId?: string,
+): FamilyInstanceObject {
+  return {
+    id: nanoid(),
+    type: 'Family',
+    name: nextName('Family'),
+    category: 'Family',
+    levelId,
+    materialIds: materialId ? [materialId] : [],
+    metadata: {},
+    relationships: [],
+    transform: createTransformFromPlacement(0, position),
+    familyId,
+    overrides: {},
+  }
+}
+
 export function createWindow(
   levelId: string,
   hostId: string,
@@ -139,14 +190,18 @@ export function createDoor(
 export function createEmptyProject(name = 'Untitled Project'): Project {
   const levelId = nanoid()
   const materials = createDefaultMaterials()
+  const families = createDefaultFamilies()
+  const catalogs = createDefaultCatalogs()
   resetNameCounters()
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: nanoid(),
     name,
     levels: [{ id: levelId, name: 'Level 1', elevation: 0 }],
     objects: {},
     materials,
+    families,
+    catalogs,
     settings: { gridSize: 0.5, snapToGrid: true },
   }
 }

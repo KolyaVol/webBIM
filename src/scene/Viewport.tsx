@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { Grid, OrbitControls, PerspectiveCamera, OrthographicCamera } from '@react-three/drei'
 import { SceneObjects } from './objects/SceneObjects'
+import { ToolDraftPreview } from './ToolDraftPreview'
 import { ToolController } from '@/tools/ToolController'
 import { RotateController } from '@/tools/RotateController'
+import { CoordinateTerminal } from '@/ui/CoordinateTerminal'
 import { useProjectStore } from '@/state/projectStore'
 
 export function Viewport() {
@@ -49,10 +51,12 @@ export function Viewport() {
           <meshBasicMaterial visible={false} />
         </mesh>
         <SceneObjects />
+        <ToolDraftPreview />
         <ToolController />
         <RotateController />
         <OrbitControls makeDefault maxPolarAngle={ortho ? 0 : Math.PI / 2.1} />
       </Canvas>
+      <CoordinateTerminal />
     </div>
   )
 }

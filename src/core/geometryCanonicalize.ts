@@ -56,7 +56,10 @@ export function canonicalizeFloorFromWorld(outline: Vec2[]): {
 
   const position = outline[0]
   const angleRad = Math.atan2(outline[1].z - outline[0].z, outline[1].x - outline[0].x)
-  const localOutline = outline.map((p) => rotateVec2Around(p, position, angleRad))
+  const localOutline = outline.map((p) => rotateVec2Around(p, position, angleRad)).map((p) => ({
+    x: p.x - position.x,
+    z: p.z - position.z,
+  }))
 
   return {
     position: { ...position },

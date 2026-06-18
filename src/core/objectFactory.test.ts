@@ -15,6 +15,8 @@ describe('createEmptyProject', () => {
     expect(project.levels).toHaveLength(1)
     expect(project.levels[0].name).toBe('Level 1')
     expect(Object.keys(project.materials).length).toBeGreaterThanOrEqual(6)
+    expect(Object.keys(project.families).length).toBeGreaterThanOrEqual(2)
+    expect(project.catalogs.length).toBeGreaterThanOrEqual(2)
     expect(project.objects).toEqual({})
     expect(project.settings).toEqual({ gridSize: 0.5, snapToGrid: true })
   })

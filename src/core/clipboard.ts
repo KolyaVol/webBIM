@@ -22,7 +22,12 @@ export function cloneObjectsForPaste(
   for (const obj of objects) {
     const newId = idMap[obj.id]
 
-    if (obj.category === 'Wall' || obj.category === 'Floor') {
+    if (
+      obj.category === 'Wall' ||
+      obj.category === 'Floor' ||
+      obj.category === 'Roof' ||
+      obj.category === 'Family'
+    ) {
       clones.push({
         ...obj,
         id: newId,
