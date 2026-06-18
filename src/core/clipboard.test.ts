@@ -14,7 +14,7 @@ describe('cloneObjectsForPaste', () => {
     const clonedWall = clones.find((o) => o.category === 'Wall')!
     const clonedWindow = clones.find((o) => o.category === 'Window')!
     expect(clonedWall.levelId).toBe('level-2')
-    expect(clonedWall.params.start.x).toBe(1)
+    expect(clonedWall.transform.position.x).toBe(1)
     expect(clonedWindow.hostId).toBe(clonedWall.id)
   })
 
@@ -31,6 +31,6 @@ describe('cloneObjectsForPaste', () => {
       { x: 2, z: 2 },
     ])
     const [clone] = cloneObjectsForPaste([floor], 'level-1', new Set())
-    expect(clone.params.outline[0]).toEqual({ x: 1, z: 0 })
+    expect(clone.transform.position).toEqual({ x: 1, z: 0 })
   })
 })

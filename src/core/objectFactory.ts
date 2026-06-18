@@ -7,6 +7,12 @@ import type {
   WallObject,
   WindowObject,
 } from '@/types/bim'
+import { DEFAULT_OBJECT_TRANSFORM } from '@/types/bim'
+import {
+  canonicalizeFloorFromWorld,
+  canonicalizeWallFromWorld,
+  createTransformFromPlacement,
+} from '@/core/geometryCanonicalize'
 import { createDefaultMaterials } from '@/core/materials/defaultCatalog'
 import type { Project } from '@/types/project'
 
@@ -31,6 +37,8 @@ export function createWall(
   end: Vec2,
   materialId?: string,
 ): WallObject {
+  const canonical = canonicalizeWallFromWorld(start, end)
+
   return {
     id: nanoid(),
     type: 'Wall',
@@ -40,9 +48,10 @@ export function createWall(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    transform: createTransformFromPlacement(canonical.rotationZ, canonical.position),
     params: {
-      start,
-      end,
+      start: canonical.start,
+      end: canonical.end,
       height: 3,
       thickness: 0.2,
       structural: true,
@@ -55,6 +64,8 @@ export function createFloor(
   outline: Vec2[],
   materialId?: string,
 ): FloorObject {
+  const canonical = canonicalizeFloorFromWorld(outline)
+
   return {
     id: nanoid(),
     type: 'Floor',
@@ -64,8 +75,9 @@ export function createFloor(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [],
+    transform: createTransformFromPlacement(canonical.rotationZ, canonical.position),
     params: {
-      outline,
+      outline: canonical.localOutline,
       thickness: 0.25,
     },
   }
@@ -86,6 +98,7 @@ export function createWindow(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [{ type: 'hosted', targetId: hostId }],
+    transform: { ...DEFAULT_OBJECT_TRANSFORM },
     hostId,
     params: {
       ...defaultOpeningParams(),
@@ -111,6 +124,7 @@ export function createDoor(
     materialIds: materialId ? [materialId] : [],
     metadata: {},
     relationships: [{ type: 'hosted', targetId: hostId }],
+    transform: { ...DEFAULT_OBJECT_TRANSFORM },
     hostId,
     params: {
       ...defaultOpeningParams(),

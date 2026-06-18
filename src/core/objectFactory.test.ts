@@ -30,6 +30,19 @@ describe('object factories', () => {
     expect(wall.params.height).toBe(3)
     expect(wall.params.thickness).toBe(0.2)
     expect(wall.params.structural).toBe(true)
+    expect(wall.params.start).toEqual({ x: 0, z: 0 })
+    expect(wall.params.end).toEqual({ x: 4, z: 0 })
+    expect(wall.transform.rotation.z).toBe(0)
+    expect(wall.transform.position).toEqual({ x: 0, z: 0 })
+  })
+
+  it('stores global rotation for diagonal walls', () => {
+    const wall = createWall('level-1', { x: 0, z: 0 }, { x: 4, z: 4 })
+    expect(wall.transform.rotation.z).toBeCloseTo(-45)
+    expect(wall.transform.localRotation).toEqual({ x: 0, y: 0, z: 0 })
+    expect(wall.params.end.x).toBeCloseTo(Math.hypot(4, 4))
+    expect(wall.params.end.z).toBe(0)
+    expect(wall.transform.position).toEqual({ x: 0, z: 0 })
   })
 
   it('creates floor with outline', () => {
@@ -40,8 +53,9 @@ describe('object factories', () => {
     ]
     const floor = createFloor('level-1', outline)
     expect(floor.category).toBe('Floor')
-    expect(floor.params.outline).toEqual(outline)
     expect(floor.params.thickness).toBe(0.25)
+    expect(floor.transform.position).toEqual({ x: 0, z: 0 })
+    expect(floor.transform.rotation.z).toBe(0)
   })
 
   it('creates hosted window with defaults', () => {

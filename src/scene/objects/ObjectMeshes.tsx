@@ -5,6 +5,7 @@ import type { Material } from '@/types/material'
 import { generateWallGeometry } from '@/core/geometry/wallGeometry'
 import { generateFloorGeometry } from '@/core/geometry/floorGeometry'
 import { generateOpeningGeometry } from '@/core/geometry/openingGeometry'
+import { ObjectTransformGroup } from '@/scene/objects/ObjectTransformGroup'
 import { useProjectStore } from '@/state/projectStore'
 
 function resolveColor(materialIds: string[], materials: Record<string, Material>): string {
@@ -50,20 +51,21 @@ export function WallMesh({ object, selected, elevation, onSelect }: MeshProps) {
   const color = resolveColor(wall.materialIds, project.materials)
 
   return (
-    <mesh
-      geometry={geometry}
-      position={[0, elevation, 0]}
-      onClick={(e) => {
-        e.stopPropagation()
-        onSelect(wall.id, e.shiftKey)
-      }}
-    >
-      <meshStandardMaterial
-        color={selected ? '#60a5fa' : color}
-        emissive={selected ? '#1e3a5f' : '#000000'}
-        emissiveIntensity={selected ? 0.3 : 0}
-      />
-    </mesh>
+    <ObjectTransformGroup object={wall} elevation={elevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(wall.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : color}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
   )
 }
 
@@ -79,20 +81,21 @@ export function FloorMesh({ object, selected, elevation, onSelect }: MeshProps) 
   const color = resolveColor(floor.materialIds, project.materials)
 
   return (
-    <mesh
-      geometry={geometry}
-      position={[0, elevation, 0]}
-      onClick={(e) => {
-        e.stopPropagation()
-        onSelect(floor.id, e.shiftKey)
-      }}
-    >
-      <meshStandardMaterial
-        color={selected ? '#60a5fa' : color}
-        emissive={selected ? '#1e3a5f' : '#000000'}
-        emissiveIntensity={selected ? 0.3 : 0}
-      />
-    </mesh>
+    <ObjectTransformGroup object={floor} elevation={elevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(floor.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : color}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
   )
 }
 
@@ -115,22 +118,25 @@ export function OpeningMesh({ object, selected, elevation, onSelect }: MeshProps
   const color = resolveColor(opening.materialIds, project.materials)
   const opacity = resolveOpacity(opening.materialIds, project.materials)
 
+  if (!host) return null
+
   return (
-    <mesh
-      geometry={geometry}
-      position={[0, elevation, 0]}
-      onClick={(e) => {
-        e.stopPropagation()
-        onSelect(opening.id, e.shiftKey)
-      }}
-    >
-      <meshStandardMaterial
-        color={selected ? '#60a5fa' : color}
-        transparent={opacity < 1}
-        opacity={opacity}
-        emissive={selected ? '#1e3a5f' : '#000000'}
-        emissiveIntensity={selected ? 0.3 : 0}
-      />
-    </mesh>
+    <ObjectTransformGroup object={host} elevation={elevation}>
+      <mesh
+        geometry={geometry}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(opening.id, e.shiftKey)
+        }}
+      >
+        <meshStandardMaterial
+          color={selected ? '#60a5fa' : color}
+          transparent={opacity < 1}
+          opacity={opacity}
+          emissive={selected ? '#1e3a5f' : '#000000'}
+          emissiveIntensity={selected ? 0.3 : 0}
+        />
+      </mesh>
+    </ObjectTransformGroup>
   )
 }

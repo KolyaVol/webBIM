@@ -1,4 +1,15 @@
-import type { BimObject, DoorObject, FloorObject, WallObject, WindowObject } from '@/types/bim'
+import type {
+  BimObject,
+  DoorObject,
+  FloorObject,
+  ObjectTransform,
+  TransformAnchor,
+  WallObject,
+  WindowObject,
+} from '@/types/bim'
+import { DEFAULT_OBJECT_TRANSFORM } from '@/types/bim'
+import { migrateLegacyRotationAxes } from '@/core/axisConvention'
+import { migrateFloorToGlobalFrame, migrateWallToGlobalFrame } from '@/core/transform'
 import type { Material } from '@/types/material'
 import type { Level, Project } from '@/types/project'
 import { SCHEMA_VERSION } from '@/types/project'
@@ -61,6 +72,62 @@ function sanitizeMaterials(raw: unknown): Record<string, Material> {
   return output
 }
 
+function sanitizeAnchor(raw: unknown): TransformAnchor {
+  if (!isRecord(raw)) return DEFAULT_OBJECT_TRANSFORM.anchor
+  if (raw.kind === 'corner' && typeof raw.index === 'number') {
+    return { kind: 'corner', index: raw.index }
+  }
+  if (raw.kind === 'edge' && typeof raw.index === 'number') {
+    return { kind: 'edge', index: raw.index }
+  }
+  return { kind: 'center' }
+}
+
+function sanitizeEuler(raw: unknown, fallback: { x: number; y: number; z: number }): {
+  x: number
+  y: number
+  z: number
+} {
+  if (!isRecord(raw)) return fallback
+  return {
+    x: toNumber(raw.x, fallback.x),
+    y: toNumber(raw.y, fallback.y),
+    z: toNumber(raw.z, fallback.z),
+  }
+}
+
+function sanitizeTransform(object: Record<string, unknown>): ObjectTransform {
+  const legacyRotation =
+    typeof object.rotation === 'number' && Number.isFinite(object.rotation) ? object.rotation : 0
+
+  if (!isRecord(object.transform)) {
+    return {
+      position: { x: 0, z: 0 },
+      rotation: migrateLegacyRotationAxes({ x: 0, y: 0, z: legacyRotation }),
+      localRotation: { x: 0, y: 0, z: 0 },
+      anchor: DEFAULT_OBJECT_TRANSFORM.anchor,
+    }
+  }
+
+  const raw = object.transform
+  const rotation = migrateLegacyRotationAxes(
+    sanitizeEuler(raw.rotation, { x: 0, y: 0, z: legacyRotation }),
+  )
+
+  return {
+    position: isVec2(raw.position) ? raw.position : { x: 0, z: 0 },
+    rotation,
+    localRotation: migrateLegacyRotationAxes(
+      sanitizeEuler(raw.localRotation, { x: 0, y: 0, z: 0 }),
+    ),
+    anchor: sanitizeAnchor(raw.anchor),
+  }
+}
+
+function hasStoredPosition(object: Record<string, unknown>): boolean {
+  return isRecord(object.transform) && isVec2(object.transform.position)
+}
+
 function sanitizeCommonObjectFields(
   id: string,
   object: Record<string, unknown>,
@@ -72,6 +139,7 @@ function sanitizeCommonObjectFields(
   materialIds: string[]
   metadata: Record<string, unknown>
   relationships: { type: 'hosted' | 'adjacent'; targetId: string }[]
+  transform: ObjectTransform
 } | null {
   const levelId = toString(object.levelId)
   if (!levelId) return null
@@ -96,6 +164,7 @@ function sanitizeCommonObjectFields(
     materialIds,
     metadata: isRecord(object.metadata) ? object.metadata : {},
     relationships,
+    transform: sanitizeTransform(object),
   }
 }
 
@@ -110,7 +179,7 @@ function sanitizeObjects(raw: unknown): Record<string, BimObject> {
     if (!common || !isRecord(rawObject.params)) continue
 
     if (category === 'Wall' && isVec2(rawObject.params.start) && isVec2(rawObject.params.end)) {
-      const wall: WallObject = {
+      let wall: WallObject = {
         ...common,
         category: 'Wall',
         params: {
@@ -121,6 +190,9 @@ function sanitizeObjects(raw: unknown): Record<string, BimObject> {
           structural: typeof rawObject.params.structural === 'boolean' ? rawObject.params.structural : true,
         },
       }
+      if (!hasStoredPosition(rawObject)) {
+        wall = migrateWallToGlobalFrame(wall)
+      }
       sanitized[id] = wall
       continue
     }
@@ -128,13 +200,16 @@ function sanitizeObjects(raw: unknown): Record<string, BimObject> {
     if (category === 'Floor' && Array.isArray(rawObject.params.outline)) {
       const outline = rawObject.params.outline.filter(isVec2)
       if (outline.length >= 3) {
-        const floor: FloorObject = {
+        let floor: FloorObject = {
           ...common,
           category: 'Floor',
           params: {
             outline,
             thickness: toNumber(rawObject.params.thickness, 0.25),
           },
+        }
+        if (!hasStoredPosition(rawObject)) {
+          floor = migrateFloorToGlobalFrame(floor)
         }
         sanitized[id] = floor
       }

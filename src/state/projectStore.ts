@@ -155,7 +155,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   setActiveLevel: (levelId) => set({ activeLevelId: levelId }),
 
-  setTool: (tool) => set({ activeTool: tool, selectedIds: tool === 'select' ? get().selectedIds : [] }),
+  setTool: (tool) =>
+    set({
+      activeTool: tool,
+      selectedIds: tool === 'select' || tool === 'rotate' ? get().selectedIds : [],
+    }),
 
   select: (ids, additive = false) => {
     set((state) => ({

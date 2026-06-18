@@ -22,28 +22,14 @@ export function cloneObjectsForPaste(
   for (const obj of objects) {
     const newId = idMap[obj.id]
 
-    if (obj.category === 'Wall') {
+    if (obj.category === 'Wall' || obj.category === 'Floor') {
       clones.push({
         ...obj,
         id: newId,
         levelId: activeLevelId,
-        params: {
-          ...obj.params,
-          start: offsetVec2(obj.params.start, PASTE_OFFSET, 0),
-          end: offsetVec2(obj.params.end, PASTE_OFFSET, 0),
-        },
-      })
-      continue
-    }
-
-    if (obj.category === 'Floor') {
-      clones.push({
-        ...obj,
-        id: newId,
-        levelId: activeLevelId,
-        params: {
-          ...obj.params,
-          outline: obj.params.outline.map((p) => offsetVec2(p, PASTE_OFFSET, 0)),
+        transform: {
+          ...obj.transform,
+          position: offsetVec2(obj.transform.position, PASTE_OFFSET, 0),
         },
       })
       continue

@@ -1,5 +1,28 @@
 export type Vec2 = { x: number; z: number }
 
+export type Vec3 = { x: number; y: number; z: number }
+
+export type EulerRotation = { x: number; y: number; z: number }
+
+export type TransformAnchor =
+  | { kind: 'center' }
+  | { kind: 'corner'; index: number }
+  | { kind: 'edge'; index: number }
+
+export type ObjectTransform = {
+  position: Vec2
+  rotation: EulerRotation
+  localRotation: EulerRotation
+  anchor: TransformAnchor
+}
+
+export const DEFAULT_OBJECT_TRANSFORM: ObjectTransform = {
+  position: { x: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0 },
+  localRotation: { x: 0, y: 0, z: 0 },
+  anchor: { kind: 'center' },
+}
+
 export type BimCategory = 'Wall' | 'Floor' | 'Window' | 'Door'
 
 export type Relationship = {
@@ -16,6 +39,7 @@ export type BimObjectBase = {
   materialIds: string[]
   metadata: Record<string, unknown>
   relationships: Relationship[]
+  transform: ObjectTransform
 }
 
 export type WallParams = {
@@ -62,4 +86,4 @@ export type DoorObject = BimObjectBase & {
 
 export type BimObject = WallObject | FloorObject | WindowObject | DoorObject
 
-export type ToolType = 'select' | 'wall' | 'floor' | 'window' | 'door'
+export type ToolType = 'select' | 'rotate' | 'wall' | 'floor' | 'window' | 'door'

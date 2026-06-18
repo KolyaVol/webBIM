@@ -69,6 +69,43 @@ describe('deserializeProject', () => {
     expect(project.objects.goodWall.category).toBe('Wall')
   })
 
+  it('migrates legacy rotation number to transform', () => {
+    const json = JSON.stringify({
+      schemaVersion: 1,
+      id: 'p1',
+      name: 'Legacy',
+      levels: [{ id: 'l1', name: 'Level 1', elevation: 0 }],
+      objects: {
+        w1: {
+          id: 'w1',
+          type: 'Wall',
+          name: 'Wall 1',
+          category: 'Wall',
+          levelId: 'l1',
+          materialIds: [],
+          metadata: {},
+          relationships: [],
+          rotation: 45,
+          params: {
+            start: { x: 0, z: 0 },
+            end: { x: 4, z: 0 },
+            height: 3,
+            thickness: 0.2,
+            structural: true,
+          },
+        },
+      },
+      materials: {},
+      settings: { gridSize: 0.5, snapToGrid: true },
+    })
+
+    const project = deserializeProject(json)
+    expect(project.objects.w1.transform.rotation.z).toBeCloseTo(45)
+    expect(project.objects.w1.transform.localRotation).toEqual({ x: 0, y: 0, z: 0 })
+    expect(project.objects.w1.transform.position).toEqual({ x: 0, z: 0 })
+    expect(project.objects.w1.transform.anchor).toEqual({ kind: 'center' })
+  })
+
   it('applies defaults for missing material fields', () => {
     const json = JSON.stringify({
       schemaVersion: 1,

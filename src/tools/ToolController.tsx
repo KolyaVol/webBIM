@@ -5,6 +5,7 @@ import type { Vec2, WallObject } from '@/types/bim'
 import { useProjectStore } from '@/state/projectStore'
 import { createDoor, createFloor, createWall, createWindow } from '@/core/objectFactory'
 import { snapPoint, projectPointOnWall } from '@/tools/snap'
+import { getTransformedWallEndpointsXZ } from '@/core/transform'
 
 export function ToolController() {
   const { gl, camera } = useThree()
@@ -60,11 +61,8 @@ export function ToolController() {
         let bestOffset = 0
 
         for (const wall of walls) {
-          const { distance, offset } = projectPointOnWall(
-            point,
-            wall.params.start,
-            wall.params.end,
-          )
+          const { start, end } = getTransformedWallEndpointsXZ(wall)
+          const { distance, offset } = projectPointOnWall(point, start, end)
           if (distance < bestDist && distance < 1) {
             bestDist = distance
             bestWall = wall

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import type { BimObject, Vec2 } from '@/types/bim'
+import type { BimObject, EulerRotation, ObjectTransform, TransformAnchor, Vec2 } from '@/types/bim'
+import { anchorKey, canRotateObject, getAnchorOptions, getEffectiveRotation, withGlobalRotation } from '@/core/transform'
 import { useProjectStore } from '@/state/projectStore'
 
 function Vec2Input({
@@ -55,6 +56,103 @@ function NumberInput({
   )
 }
 
+function RotationInputs({
+  rotation,
+  onChange,
+}: {
+  rotation: EulerRotation
+  onChange: (rotation: EulerRotation) => void
+}) {
+  const axes: { key: keyof EulerRotation; label: string }[] = [
+    { key: 'x', label: 'X' },
+    { key: 'y', label: 'Y' },
+    { key: 'z', label: 'Z ↑' },
+  ]
+
+  return (
+    <div className="space-y-1">
+      <span className="text-xs text-slate-400">Rotation (°)</span>
+      <div className="grid grid-cols-3 gap-1">
+        {axes.map(({ key, label }) => (
+          <div key={key} className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-slate-500">{label}</span>
+            <input
+              type="number"
+              step="1"
+              className="rounded bg-slate-800 px-2 py-1 text-xs"
+              value={rotation[key]}
+              onChange={(e) => onChange({ ...rotation, [key]: Number(e.target.value) })}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AnchorSelector({
+  object,
+  anchor,
+  onChange,
+}: {
+  object: BimObject
+  anchor: TransformAnchor
+  onChange: (anchor: TransformAnchor) => void
+}) {
+  const options = useMemo(() => getAnchorOptions(object), [object])
+  const activeKey = anchorKey(anchor)
+
+  return (
+    <div className="space-y-1">
+      <span className="text-xs text-slate-400">Anchor</span>
+      <div className="flex flex-wrap gap-1">
+        {options.map((option) => {
+          const key = anchorKey(option.anchor)
+          const active = key === activeKey
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`rounded px-2 py-1 text-[10px] ${
+                active
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+              onClick={() => onChange(option.anchor)}
+            >
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function TransformProperties({
+  object,
+  onTransformChange,
+}: {
+  object: BimObject
+  onTransformChange: (transform: ObjectTransform) => void
+}) {
+  const transform = object.transform
+
+  return (
+    <div className="space-y-2 rounded border border-slate-700 p-2">
+      <RotationInputs
+        rotation={getEffectiveRotation(transform)}
+        onChange={(rotation) => onTransformChange(withGlobalRotation(transform, rotation))}
+      />
+      <AnchorSelector
+        object={object}
+        anchor={transform.anchor}
+        onChange={(anchor) => onTransformChange({ ...transform, anchor })}
+      />
+    </div>
+  )
+}
+
 function ObjectProperties({ object }: { object: BimObject }) {
   const updateObject = useProjectStore((s) => s.updateObject)
 
@@ -72,6 +170,13 @@ function ObjectProperties({ object }: { object: BimObject }) {
         />
       </div>
       <div className="text-xs text-slate-500">{object.category}</div>
+
+      {canRotateObject(object) && (
+        <TransformProperties
+          object={object}
+          onTransformChange={(transform) => patch({ transform })}
+        />
+      )}
 
       {object.category === 'Wall' && (
         <>

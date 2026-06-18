@@ -3,6 +3,7 @@ import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { Grid, OrbitControls, PerspectiveCamera, OrthographicCamera } from '@react-three/drei'
 import { SceneObjects } from './objects/SceneObjects'
 import { ToolController } from '@/tools/ToolController'
+import { RotateController } from '@/tools/RotateController'
 import { useProjectStore } from '@/state/projectStore'
 
 export function Viewport() {
@@ -49,6 +50,7 @@ export function Viewport() {
         </mesh>
         <SceneObjects />
         <ToolController />
+        <RotateController />
         <OrbitControls makeDefault maxPolarAngle={ortho ? 0 : Math.PI / 2.1} />
       </Canvas>
     </div>

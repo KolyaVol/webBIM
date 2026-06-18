@@ -4,6 +4,7 @@ import { EditActions } from '@/ui/EditActions'
 
 const tools: { id: ToolType; label: string }[] = [
   { id: 'select', label: 'Select' },
+  { id: 'rotate', label: 'Rotate' },
   { id: 'wall', label: 'Wall' },
   { id: 'floor', label: 'Floor' },
   { id: 'window', label: 'Window' },
@@ -34,6 +35,7 @@ export function Toolbar() {
       ))}
       <p className="mt-2 px-1 text-[10px] leading-tight text-slate-500">
         Floor: click points, Enter or double-click to finish. Esc to cancel.
+        Rotate: select a wall or floor, then drag in the viewport.
       </p>
       </div>
     </div>
