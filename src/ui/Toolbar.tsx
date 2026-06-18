@@ -1,5 +1,6 @@
 import type { ToolType } from '@/types/bim'
 import { useProjectStore } from '@/state/projectStore'
+import { EditActions } from '@/ui/EditActions'
 
 const tools: { id: ToolType; label: string }[] = [
   { id: 'select', label: 'Select' },
@@ -14,7 +15,9 @@ export function Toolbar() {
   const setTool = useProjectStore((s) => s.setTool)
 
   return (
-    <div className="flex flex-col gap-1 border-b border-slate-700 bg-slate-900 p-2">
+    <div className="flex flex-col bg-slate-900">
+      <EditActions />
+      <div className="flex flex-col gap-1 p-2">
       {tools.map((tool) => (
         <button
           key={tool.id}
@@ -32,6 +35,7 @@ export function Toolbar() {
       <p className="mt-2 px-1 text-[10px] leading-tight text-slate-500">
         Floor: click points, Enter or double-click to finish. Esc to cancel.
       </p>
+      </div>
     </div>
   )
 }

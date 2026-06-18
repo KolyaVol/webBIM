@@ -6,8 +6,11 @@ import { ProjectTreePanel } from '@/ui/ProjectTreePanel'
 import { PropertiesPanel } from '@/ui/PropertiesPanel'
 import { MaterialsPanel } from '@/ui/MaterialsPanel'
 import { initAutosave, restoreAutosave } from '@/io/autosave'
+import { useEditorShortcuts } from '@/hooks/useEditorShortcuts'
 
 export default function App() {
+  useEditorShortcuts()
+
   useEffect(() => {
     restoreAutosave()
     return initAutosave()

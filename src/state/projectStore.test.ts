@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { useProjectStore } from './projectStore'
-import { createDoor, createWall, createWindow } from '@/core/objectFactory'
+import { createDoor, createWall, createWindow, createFloor } from '@/core/objectFactory'
 
 describe('projectStore', () => {
   beforeEach(() => {
@@ -85,5 +85,54 @@ describe('projectStore', () => {
     useProjectStore.getState().loadProject(project)
     expect(useProjectStore.getState().project.name).toBe('Loaded Project')
     expect(useProjectStore.getState().selectedIds).toEqual([])
+  })
+
+  it('deletes selected objects', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 3, z: 0 })
+    const floor = createFloor(levelId, [
+      { x: 0, z: 0 },
+      { x: 2, z: 0 },
+      { x: 2, z: 2 },
+    ])
+
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().addObject(floor)
+    useProjectStore.getState().select([wall.id, floor.id])
+    useProjectStore.getState().deleteSelection()
+
+    const objects = useProjectStore.getState().project.objects
+    expect(objects[wall.id]).toBeUndefined()
+    expect(objects[floor.id]).toBeUndefined()
+    expect(useProjectStore.getState().selectedIds).toEqual([])
+  })
+
+  it('copies and pastes selection with new ids', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 2, z: 0 })
+
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().select([wall.id])
+    useProjectStore.getState().copySelection()
+    useProjectStore.getState().pasteClipboard()
+
+    const objects = Object.values(useProjectStore.getState().project.objects)
+    expect(objects).toHaveLength(2)
+    expect(useProjectStore.getState().selectedIds).toHaveLength(1)
+    expect(useProjectStore.getState().selectedIds[0]).not.toBe(wall.id)
+  })
+
+  it('undoes and redoes object addition', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 2, z: 0 })
+
+    useProjectStore.getState().addObject(wall)
+    expect(useProjectStore.getState().project.objects[wall.id]).toBeTruthy()
+
+    useProjectStore.getState().undo()
+    expect(useProjectStore.getState().project.objects[wall.id]).toBeUndefined()
+
+    useProjectStore.getState().redo()
+    expect(useProjectStore.getState().project.objects[wall.id]).toBeTruthy()
   })
 })
