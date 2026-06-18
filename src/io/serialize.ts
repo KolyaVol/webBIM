@@ -183,7 +183,10 @@ export function deserializeProject(json: string): Project {
     materials: sanitizeMaterials(data.materials),
     settings: {
       gridSize: toNumber(isRecord(data.settings) ? data.settings.gridSize : undefined, 0.5),
-      snapToGrid: Boolean(isRecord(data.settings) ? data.settings.snapToGrid : true),
+      snapToGrid:
+        isRecord(data.settings) && typeof data.settings.snapToGrid === 'boolean'
+          ? data.settings.snapToGrid
+          : true,
     },
   }
 }
