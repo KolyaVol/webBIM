@@ -1,0 +1,29 @@
+---
+description: Run the test suite before finishing feature work or bug fixes
+alwaysApply: true
+---
+
+# Run Tests Before Finishing
+
+When implementing a **new feature** or **fixing a bug**, run the test suite before marking the task complete.
+
+## When this applies
+
+- Adding or changing application behavior
+- Fixing bugs or regressions
+- Refactoring code that affects runtime behavior
+
+## When to skip
+
+- Question-only or review-only requests
+- Pure documentation or config changes with no code behavior impact
+- The user explicitly asks not to run tests
+
+## Workflow
+
+1. After code changes are done, run `npm test` (Vitest).
+2. If tests fail, fix the failures and re-run until they pass.
+3. If you add or change behavior, add or update tests when the change is testable and no existing test covers it.
+4. Only report the task as finished once tests pass (or you explain why tests could not be run).
+
+Do not skip the test run to save time — a green suite is part of the definition of done.
