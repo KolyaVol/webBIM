@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useProjectStore } from '@/state/projectStore'
+import { useTerminalStore } from '@/state/terminalStore'
 import { downloadProject, uploadProject } from '@/io/fileIo'
 import { SettingsPanel } from '@/ui/SettingsPanel'
 
@@ -8,6 +9,8 @@ export function TopBar() {
   const autosaveStatus = useProjectStore((s) => s.autosaveStatus)
   const newProject = useProjectStore((s) => s.newProject)
   const loadProject = useProjectStore((s) => s.loadProject)
+  const terminalOpen = useTerminalStore((s) => s.open)
+  const setTerminalOpen = useTerminalStore((s) => s.setOpen)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
@@ -50,6 +53,15 @@ export function TopBar() {
           >
             Load
           </button>
+          {!terminalOpen && (
+            <button
+              type="button"
+              className="rounded bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700"
+              onClick={() => setTerminalOpen(true)}
+            >
+              Terminal
+            </button>
+          )}
           <button
             type="button"
             className="rounded bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700"

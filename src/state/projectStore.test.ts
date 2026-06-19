@@ -1,9 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { useProjectStore } from './projectStore'
+import { useTerminalStore } from './terminalStore'
 import { createDoor, createWall, createWindow, createFloor } from '@/core/objectFactory'
 
 describe('projectStore', () => {
   beforeEach(() => {
+    useTerminalStore.getState().clear()
     useProjectStore.getState().newProject('Store Test')
   })
 
@@ -156,12 +158,31 @@ describe('projectStore', () => {
     useProjectStore.getState().addObject(floor)
     useProjectStore.getState().setObjectsLocked([wall.id], true)
     useProjectStore.getState().select([wall.id, floor.id])
+    useTerminalStore.getState().clear()
     useProjectStore.getState().deleteSelection()
 
     const objects = useProjectStore.getState().project.objects
     expect(objects[wall.id]).toBeTruthy()
     expect(objects[floor.id]).toBeUndefined()
     expect(useProjectStore.getState().selectedIds).toEqual([wall.id])
+
+    const warns = useTerminalStore.getState().entries.filter((e) => e.level === 'warn')
+    expect(warns.some((e) => e.message.includes('Skipped'))).toBe(true)
+  })
+
+  it('warns when all selected objects are locked on delete', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 3, z: 0 })
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().setObjectsLocked([wall.id], true)
+    useProjectStore.getState().select([wall.id])
+    useTerminalStore.getState().clear()
+    useProjectStore.getState().deleteSelection()
+
+    const warns = useTerminalStore.getState().entries.filter((e) => e.level === 'warn')
+    expect(warns).toHaveLength(1)
+    expect(warns[0].message).toContain('locked')
+    expect(warns[0].detail).toContain(wall.id)
   })
 
   it('prevents updating locked objects except lock toggle', () => {
@@ -170,11 +191,28 @@ describe('projectStore', () => {
     useProjectStore.getState().addObject(wall)
     useProjectStore.getState().setObjectsLocked([wall.id], true)
 
+    useTerminalStore.getState().clear()
     useProjectStore.getState().updateObject(wall.id, { name: 'Changed' })
     expect(useProjectStore.getState().project.objects[wall.id].name).not.toBe('Changed')
+    expect(useTerminalStore.getState().entries.some((e) => e.message.includes('rename'))).toBe(true)
 
     useProjectStore.getState().updateObject(wall.id, { locked: false })
     expect(useProjectStore.getState().project.objects[wall.id].locked).toBe(false)
+  })
+
+  it('warns when assigning material to locked objects', () => {
+    const levelId = useProjectStore.getState().activeLevelId
+    const wall = createWall(levelId, { x: 0, z: 0 }, { x: 2, z: 0 })
+    const materialId = Object.keys(useProjectStore.getState().project.materials)[0]
+
+    useProjectStore.getState().addObject(wall)
+    useProjectStore.getState().setObjectsLocked([wall.id], true)
+    useTerminalStore.getState().clear()
+    useProjectStore.getState().assignMaterial([wall.id], materialId)
+
+    const warns = useTerminalStore.getState().entries.filter((e) => e.level === 'warn')
+    expect(warns).toHaveLength(1)
+    expect(warns[0].message).toContain('assigning material')
   })
 
   it('toggles object lock', () => {

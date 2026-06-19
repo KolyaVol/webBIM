@@ -23,6 +23,7 @@ import { generateNetworkGeometry } from '@/core/geometry/networkGeometry'
 import { generateFixtureGeometry } from '@/core/geometry/fixtureGeometry'
 import { ObjectTransformGroup } from '@/scene/objects/ObjectTransformGroup'
 import { useProjectStore } from '@/state/projectStore'
+import { shouldIgnoreSelectClick } from '@/tools/selectionClickGuard'
 
 function resolveMeshStyle(
   baseColor: string,
@@ -87,6 +88,7 @@ export function WallMesh({ object, selected, elevation, onSelect }: MeshProps) {
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(wall.id, e.shiftKey)
         }}
       >
@@ -120,6 +122,7 @@ export function FloorMesh({ object, selected, elevation, onSelect }: MeshProps) 
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(floor.id, e.shiftKey)
         }}
       >
@@ -153,6 +156,7 @@ export function RoofMesh({ object, selected, elevation, onSelect }: MeshProps) {
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(roof.id, e.shiftKey)
         }}
       >
@@ -190,6 +194,7 @@ export function FamilyMesh({ object, selected, elevation, onSelect }: MeshProps)
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(instance.id, e.shiftKey)
         }}
       >
@@ -233,6 +238,7 @@ export function OpeningMesh({ object, selected, elevation, onSelect }: MeshProps
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(opening.id, e.shiftKey)
         }}
       >
@@ -268,6 +274,7 @@ export function NetworkMesh({ object, selected, elevation, onSelect }: MeshProps
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(network.id, e.shiftKey)
         }}
       >
@@ -304,6 +311,7 @@ export function FixtureMesh({ object, selected, elevation, onSelect }: MeshProps
         geometry={geometry}
         onClick={(e) => {
           e.stopPropagation()
+          if (shouldIgnoreSelectClick(e.nativeEvent)) return
           onSelect(fixture.id, e.shiftKey)
         }}
       >

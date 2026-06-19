@@ -4,13 +4,11 @@ import { EditActions } from '@/ui/EditActions'
 
 const tools: { id: ToolType; label: string }[] = [
   { id: 'select', label: 'Select' },
-  { id: 'rotate', label: 'Rotate' },
   { id: 'wall', label: 'Wall' },
   { id: 'floor', label: 'Floor' },
   { id: 'roof', label: 'Roof' },
   { id: 'window', label: 'Window' },
   { id: 'door', label: 'Door' },
-  { id: 'family', label: 'Family' },
   { id: 'pipe', label: 'Pipe' },
   { id: 'cable', label: 'Cable' },
 ]
@@ -72,7 +70,7 @@ export function Toolbar() {
           </p>
         )}
         <p className="mt-2 px-1 text-[10px] leading-tight text-slate-500">
-          Coordinates &amp; Z in bottom-left terminal. Esc or RMB to cancel draft.
+          Coordinates, commands &amp; messages in bottom-left terminal. Esc or RMB to cancel draft.
         </p>
       </div>
     </div>

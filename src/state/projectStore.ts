@@ -8,6 +8,14 @@ import { cloneObjectsForPaste } from '@/core/clipboard'
 import { createCustomMaterial } from '@/core/materials/defaultCatalog'
 import { createEmptyProject } from '@/core/objectFactory'
 import { isObjectLocked } from '@/core/objectLock'
+import {
+  describePatchAction,
+  lockedModifyMessage,
+  lockedSkippedDetail,
+  lockedSkippedMessage,
+  objectDetail,
+} from '@/core/terminalMessages'
+import { useTerminalStore } from '@/state/terminalStore'
 
 type EditorSnapshot = {
   project: Project
@@ -329,28 +337,40 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   updateObject: (id, patch) => {
-    set((state) => {
-      const existing = state.project.objects[id]
-      if (!existing) return state
-      if (isObjectLocked(existing)) {
-        const keys = Object.keys(patch)
-        if (keys.length !== 1 || keys[0] !== 'locked') return state
+    const existing = get().project.objects[id]
+    if (!existing) return
+    if (isObjectLocked(existing)) {
+      const keys = Object.keys(patch)
+      if (keys.length !== 1 || keys[0] !== 'locked') {
+        const action = describePatchAction(patch)
+        useTerminalStore.getState().pushWarn(
+          lockedModifyMessage(existing, action),
+          objectDetail(existing),
+        )
+        return
       }
-      return {
-        project: {
-          ...state.project,
-          objects: {
-            ...state.project.objects,
-            [id]: { ...existing, ...patch } as BimObject,
-          },
+    }
+    set((state) => ({
+      project: {
+        ...state.project,
+        objects: {
+          ...state.project.objects,
+          [id]: { ...existing, ...patch } as BimObject,
         },
-      }
-    })
+      },
+    }))
   },
 
   removeObject: (id) => {
     const existing = get().project.objects[id]
-    if (!existing || isObjectLocked(existing)) return
+    if (!existing) return
+    if (isObjectLocked(existing)) {
+      useTerminalStore.getState().pushWarn(
+        lockedModifyMessage(existing, 'delete'),
+        objectDetail(existing),
+      )
+      return
+    }
 
     get().recordHistory()
     set((state) => {
@@ -366,8 +386,27 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   deleteSelection: () => {
     const { selectedIds, project } = get()
+    const locked = selectedIds
+      .map((id) => project.objects[id])
+      .filter((obj): obj is BimObject => !!obj && isObjectLocked(obj))
     const deletable = selectedIds.filter((id) => !isObjectLocked(project.objects[id]))
-    if (deletable.length === 0) return
+
+    if (deletable.length === 0) {
+      for (const obj of locked) {
+        useTerminalStore.getState().pushWarn(
+          lockedModifyMessage(obj, 'delete'),
+          objectDetail(obj),
+        )
+      }
+      return
+    }
+
+    if (locked.length > 0) {
+      useTerminalStore.getState().pushWarn(
+        lockedSkippedMessage(locked, 'deleting'),
+        lockedSkippedDetail(locked, 'deleted'),
+      )
+    }
 
     get().recordHistory()
     set((state) => {
@@ -424,6 +463,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   assignMaterial: (objectIds, materialId) => {
+    const locked = objectIds
+      .map((id) => get().project.objects[id])
+      .filter((obj): obj is BimObject => !!obj && isObjectLocked(obj))
+
     set((state) => {
       const objects = { ...state.project.objects }
       for (const id of objectIds) {
@@ -434,6 +477,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
       return { project: { ...state.project, objects } }
     })
+
+    if (locked.length > 0) {
+      useTerminalStore.getState().pushWarn(
+        lockedSkippedMessage(locked, 'assigning material'),
+        lockedSkippedDetail(locked, 'updated'),
+      )
+    }
   },
 
   addMaterial: (name, color) => {

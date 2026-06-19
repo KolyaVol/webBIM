@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import type { BimObject } from '@/types/bim'
-import { getObjectPivotXZ } from '@/core/transform'
 import { useProjectStore } from '@/state/projectStore'
+import { armMarqueeClickSuppress } from '@/tools/selectionClickGuard'
 import { findObjectsInMarquee, normalizeScreenRect } from '@/tools/selectionMarquee'
 
 const DRAG_THRESHOLD_PX = 4
@@ -11,8 +10,6 @@ const DRAG_THRESHOLD_PX = 4
 export function SelectionController() {
   const { gl, camera, controls } = useThree()
   const activeTool = useProjectStore((s) => s.activeTool)
-  const activeLevelId = useProjectStore((s) => s.activeLevelId)
-  const project = useProjectStore((s) => s.project)
   const select = useProjectStore((s) => s.select)
   const setMarqueeRect = useProjectStore((s) => s.setMarqueeRect)
 
@@ -50,28 +47,51 @@ export function SelectionController() {
     [gl.domElement, setControlsEnabled, setMarqueeRect],
   )
 
-  const handlePointerDown = useCallback(
+  const finishMarqueeSelection = useCallback(
     (e: PointerEvent) => {
-      if (activeTool !== 'select' || e.button !== 0 || !(e.ctrlKey || e.metaKey)) return
+      const dx = e.clientX - start.current.x
+      const dy = e.clientY - start.current.y
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
 
-      e.preventDefault()
-      e.stopPropagation()
-      setControlsEnabled(false)
-      gl.domElement.setPointerCapture(e.pointerId)
-      dragging.current = true
-      additive.current = true
-      start.current = { x: e.clientX, y: e.clientY }
-      setMarqueeRect(null)
+      armMarqueeClickSuppress()
+
+      const rect = normalizeScreenRect(
+        start.current.x,
+        start.current.y,
+        e.clientX,
+        e.clientY,
+      )
+      const canvasRect = gl.domElement.getBoundingClientRect()
+      const { project, activeLevelId } = useProjectStore.getState()
+      const level = project.levels.find((l) => l.id === activeLevelId)
+      const elevation = level?.elevation ?? 0
+
+      const entries = Object.values(project.objects)
+        .filter((obj) => obj.levelId === activeLevelId)
+        .map((obj) => ({ id: obj.id, object: obj, elevation }))
+
+      const matchedIds = findObjectsInMarquee(entries, rect, camera, canvasRect)
+      if (matchedIds.length > 0) {
+        select(matchedIds, additive.current)
+      }
     },
-    [activeTool, gl.domElement, setControlsEnabled, setMarqueeRect],
+    [camera, gl.domElement, select],
   )
+
+  const handlePointerMoveRef = useRef<(e: PointerEvent) => void>(() => {})
+  const handlePointerUpRef = useRef<(e: PointerEvent) => void>(() => {})
+
+  const removeDragListeners = useCallback(() => {
+    window.removeEventListener('pointermove', handlePointerMoveRef.current, true)
+    window.removeEventListener('pointerup', handlePointerUpRef.current, true)
+    window.removeEventListener('pointercancel', handlePointerUpRef.current, true)
+  }, [])
 
   const handlePointerMove = useCallback(
     (e: PointerEvent) => {
       if (!dragging.current) return
 
       e.preventDefault()
-      e.stopPropagation()
 
       const dx = e.clientX - start.current.x
       const dy = e.clientY - start.current.y
@@ -92,73 +112,44 @@ export function SelectionController() {
     (e: PointerEvent) => {
       if (!dragging.current) return
 
+      finishMarqueeSelection(e)
       endMarquee(e)
-
-      const dx = e.clientX - start.current.x
-      const dy = e.clientY - start.current.y
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
-
-      const rect = normalizeScreenRect(
-        start.current.x,
-        start.current.y,
-        e.clientX,
-        e.clientY,
-      )
-      const canvasRect = gl.domElement.getBoundingClientRect()
-      const level = project.levels.find((l) => l.id === activeLevelId)
-      const elevation = level?.elevation ?? 0
-
-      const entries = Object.values(project.objects)
-        .filter((obj): obj is BimObject => obj.levelId === activeLevelId)
-        .map((obj) => {
-          const pivot = getObjectPivotXZ(obj)
-          if (!pivot) return null
-          return {
-            id: obj.id,
-            worldX: pivot.x,
-            worldY: elevation,
-            worldZ: pivot.z,
-          }
-        })
-        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
-
-      const matchedIds = findObjectsInMarquee(entries, rect, camera, canvasRect)
-      if (matchedIds.length > 0) {
-        select(matchedIds, additive.current)
-      }
+      removeDragListeners()
     },
-    [
-      activeLevelId,
-      camera,
-      endMarquee,
-      gl.domElement,
-      project.levels,
-      project.objects,
-      select,
-    ],
+    [endMarquee, finishMarqueeSelection, removeDragListeners],
   )
 
-  const handlePointerCancel = useCallback(
+  handlePointerMoveRef.current = handlePointerMove
+  handlePointerUpRef.current = handlePointerUp
+
+  const handlePointerDown = useCallback(
     (e: PointerEvent) => {
-      endMarquee(e)
+      if (activeTool !== 'select' || e.button !== 0 || !(e.ctrlKey || e.metaKey)) return
+
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      setControlsEnabled(false)
+      gl.domElement.setPointerCapture(e.pointerId)
+      dragging.current = true
+      additive.current = true
+      start.current = { x: e.clientX, y: e.clientY }
+      setMarqueeRect(null)
+
+      window.addEventListener('pointermove', handlePointerMoveRef.current, true)
+      window.addEventListener('pointerup', handlePointerUpRef.current, true)
+      window.addEventListener('pointercancel', handlePointerUpRef.current, true)
     },
-    [endMarquee],
+    [activeTool, gl.domElement, setControlsEnabled, setMarqueeRect],
   )
 
   useEffect(() => {
     const el = gl.domElement
-    const capture = { capture: true }
-    el.addEventListener('pointerdown', handlePointerDown, capture)
-    el.addEventListener('pointermove', handlePointerMove, capture)
-    el.addEventListener('pointerup', handlePointerUp, capture)
-    el.addEventListener('pointercancel', handlePointerCancel, capture)
+    el.addEventListener('pointerdown', handlePointerDown, true)
     return () => {
-      el.removeEventListener('pointerdown', handlePointerDown, capture)
-      el.removeEventListener('pointermove', handlePointerMove, capture)
-      el.removeEventListener('pointerup', handlePointerUp, capture)
-      el.removeEventListener('pointercancel', handlePointerCancel, capture)
+      el.removeEventListener('pointerdown', handlePointerDown, true)
+      removeDragListeners()
     }
-  }, [gl.domElement, handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel])
+  }, [gl.domElement, handlePointerDown, removeDragListeners])
 
   return null
 }

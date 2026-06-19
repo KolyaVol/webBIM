@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
-import { Grid, OrbitControls, PerspectiveCamera, OrthographicCamera } from '@react-three/drei'
+import { Grid, PerspectiveCamera, OrthographicCamera } from '@react-three/drei'
+import { ViewportOrbitControls } from './ViewportOrbitControls'
 import { SceneObjects } from './objects/SceneObjects'
 import { ToolDraftPreview } from './ToolDraftPreview'
 import { ToolController } from '@/tools/ToolController'
@@ -9,6 +10,7 @@ import { SelectionController } from '@/tools/SelectionController'
 import { CoordinateTerminal } from '@/ui/CoordinateTerminal'
 import { MarqueeOverlay } from '@/ui/MarqueeOverlay'
 import { useProjectStore } from '@/state/projectStore'
+import { shouldIgnoreSelectClick } from '@/tools/selectionClickGuard'
 
 export function Viewport() {
   const [ortho, setOrtho] = useState(false)
@@ -46,6 +48,7 @@ export function Viewport() {
           position={[0, 0, 0]}
           onClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation()
+            if (shouldIgnoreSelectClick(e.nativeEvent)) return
             clearSelection()
           }}
         >
@@ -57,7 +60,7 @@ export function Viewport() {
         <ToolController />
         <RotateController />
         <SelectionController />
-        <OrbitControls makeDefault maxPolarAngle={ortho ? 0 : Math.PI / 2.1} />
+        <ViewportOrbitControls maxPolarAngle={ortho ? 0 : Math.PI / 2.1} />
       </Canvas>
       <MarqueeOverlay />
       <CoordinateTerminal />

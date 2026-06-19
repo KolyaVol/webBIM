@@ -3,7 +3,14 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { EulerRotation } from '@/types/bim'
 import { isObjectLocked } from '@/core/objectLock'
+import {
+  lockedModifyMessage,
+  lockedSkippedDetail,
+  lockedSkippedMessage,
+  objectDetail,
+} from '@/core/terminalMessages'
 import { useProjectStore } from '@/state/projectStore'
+import { useTerminalStore } from '@/state/terminalStore'
 import { snapAngleIfEnabled } from '@/tools/snapAngle'
 import {
   angleFromPivot,
@@ -64,10 +71,30 @@ export function RotateController() {
     (e: PointerEvent) => {
       if (activeTool !== 'rotate' || e.button !== 0 || selectedIds.length === 0) return
 
-      const rotatable = selectedIds
+      const selected = selectedIds
         .map((id) => project.objects[id])
-        .filter((obj) => obj && canRotateObject(obj) && !isObjectLocked(obj))
-      if (rotatable.length === 0) return
+        .filter(Boolean)
+      const rotatable = selected.filter((obj) => canRotateObject(obj) && !isObjectLocked(obj))
+      const lockedRotatable = selected.filter((obj) => canRotateObject(obj) && isObjectLocked(obj))
+
+      if (rotatable.length === 0) {
+        if (lockedRotatable.length > 0) {
+          for (const obj of lockedRotatable) {
+            useTerminalStore.getState().pushWarn(
+              lockedModifyMessage(obj, 'rotate'),
+              objectDetail(obj),
+            )
+          }
+        }
+        return
+      }
+
+      if (lockedRotatable.length > 0) {
+        useTerminalStore.getState().pushWarn(
+          lockedSkippedMessage(lockedRotatable, 'rotating'),
+          lockedSkippedDetail(lockedRotatable, 'rotated'),
+        )
+      }
 
       const hit = groundHit(gl, camera, e.clientX, e.clientY)
       if (!hit) return

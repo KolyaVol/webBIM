@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useProjectStore } from '@/state/projectStore'
 import { getDefaultDraftPointZ, shouldUseDraftZKeyboard } from '@/tools/createTools'
 import { draftZInputDisplay, reduceDraftZInput } from '@/tools/draftPointZInput'
+import { TerminalPanel } from '@/ui/TerminalPanel'
 import { isEditableElement } from '@/utils/shortcuts'
 
 function fmt(value: number | null): string {
@@ -9,7 +10,7 @@ function fmt(value: number | null): string {
   return value.toFixed(2)
 }
 
-export function CoordinateTerminal() {
+function CoordinateBar() {
   const activeTool = useProjectStore((s) => s.activeTool)
   const groundCursor = useProjectStore((s) => s.groundCursor)
   const draftPointZ = useProjectStore((s) => s.draftPointZ)
@@ -67,36 +68,47 @@ export function CoordinateTerminal() {
   const zDisplay = draftZInputDisplay(zInputText, draftPointZ)
 
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[calc(100%-1.5rem)]">
-      <div className="pointer-events-auto flex items-center gap-3 overflow-x-auto whitespace-nowrap rounded border border-slate-700/60 bg-black/75 px-3 py-1.5 font-mono text-[11px] text-emerald-400/90 backdrop-blur-sm">
-        <span className="text-slate-500">&gt;</span>
-        <span>
-          X <span className="text-slate-200">{fmt(x)}</span>
-        </span>
-        <span>
-          Y <span className="text-slate-200">{fmt(y)}</span>
-        </span>
-        {showZ ? (
-          <label className="flex items-center gap-1.5">
-            Z
-            <input
-              type="text"
-              inputMode="decimal"
-              className="w-20 border-b border-emerald-600/40 bg-transparent px-0.5 text-slate-100 outline-none focus:border-emerald-400"
-              value={zDisplay}
-              onChange={(e) => {
-                const raw = e.target.value
-                setZInputText(raw)
-                const parsed = parseFloat(raw)
-                if (!Number.isNaN(parsed)) setDraftPointZ(parsed)
-              }}
-              onKeyDown={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            />
-          </label>
-        ) : (
-          <span className="text-slate-600">Z —</span>
-        )}
+    <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap rounded border border-slate-700/60 bg-black/75 px-3 py-1.5 font-mono text-[11px] text-emerald-400/90 backdrop-blur-sm">
+      <span className="text-slate-500">&gt;</span>
+      <span>
+        X <span className="text-slate-200">{fmt(x)}</span>
+      </span>
+      <span>
+        Y <span className="text-slate-200">{fmt(y)}</span>
+      </span>
+      {showZ ? (
+        <label className="flex items-center gap-1.5">
+          Z
+          <input
+            type="text"
+            inputMode="decimal"
+            className="w-20 border-b border-emerald-600/40 bg-transparent px-0.5 text-slate-100 outline-none focus:border-emerald-400"
+            value={zDisplay}
+            onChange={(e) => {
+              const raw = e.target.value
+              setZInputText(raw)
+              const parsed = parseFloat(raw)
+              if (!Number.isNaN(parsed)) setDraftPointZ(parsed)
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+          />
+        </label>
+      ) : (
+        <span className="text-slate-600">Z —</span>
+      )}
+    </div>
+  )
+}
+
+export function CoordinateTerminal() {
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col gap-1">
+      <div className="pointer-events-auto">
+        <CoordinateBar />
+      </div>
+      <div className="pointer-events-auto">
+        <TerminalPanel />
       </div>
     </div>
   )

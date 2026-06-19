@@ -15,10 +15,17 @@ export function useEditorShortcuts(): void {
         pasteClipboard,
         undo,
         redo,
+        clearSelection,
         activeTool,
         placementFamilyId,
         placementFixture,
       } = state
+
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        clearSelection()
+        return
+      }
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (shouldUseDraftZKeyboard(activeTool, placementFamilyId, placementFixture)) return
